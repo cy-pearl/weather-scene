@@ -96,6 +96,7 @@ pub struct FvWindowSurface {
     pub width: f32,
     pub height: f32,
     pub corner_radius: f32,
+    pub top_edge_blocked: bool,
 }
 
 #[repr(C)]
@@ -227,7 +228,8 @@ impl FvWorld {
                 if d.occluded {
                     continue;
                 }
-                let elongation = 1.0 + (d.vy / 130.0).clamp(0.0, 0.85);
+                // Subtle natural elongation for gliding beads (avoid robotic cartoon teardrops).
+                let elongation = 1.0 + (d.vy / 210.0).clamp(0.0, 0.36);
                 self.water_drops_buf.push(FvWaterDrop {
                     x: d.world_x,
                     y: d.world_y,
@@ -248,10 +250,10 @@ impl FvWorld {
                     x: h.world_x,
                     y: h.world_y,
                     radius: h.radius,
-                    stretch: h.stretch,
+                    stretch: h.stretch.min(1.48),
                     alpha: (h.alpha * global_opacity).clamp(0.0, 1.0),
                     velocity_y: 0.0,
-                    asymmetry: 0.0,
+                    asymmetry: h.wobble_phase,
                     kind: 2,
                 });
             }
@@ -261,10 +263,10 @@ impl FvWorld {
                     x: sp.x,
                     y: sp.y,
                     radius: sp.radius,
-                    stretch: if sp.heavy_drip { 1.45 } else { 1.0 },
+                    stretch: if sp.heavy_drip { 1.25 } else { 1.0 },
                     alpha: (sp.opacity * global_opacity).clamp(0.0, 1.0),
                     velocity_y: sp.vy,
-                    asymmetry: 0.0,
+                    asymmetry: (sp.x * 0.17 + sp.y * 0.11),
                     kind: 3,
                 });
             }
@@ -456,6 +458,7 @@ pub unsafe extern "C" fn fv_world_sync_surfaces(
                 kind,
                 rect: Rect::new(s.x, s.y, s.width, s.height),
                 corner_radius: s.corner_radius,
+                top_edge_blocked: s.top_edge_blocked,
             });
         }
     }
@@ -601,6 +604,7 @@ mod tests {
                 width: 500.0,
                 height: 300.0,
                 corner_radius: 10.0,
+                top_edge_blocked: false,
             };
             fv_world_sync_surfaces(world, &win, 1, 1.0 / 60.0);
 

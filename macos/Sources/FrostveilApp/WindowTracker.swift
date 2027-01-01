@@ -10,13 +10,16 @@ final class WindowTracker {
 
     /// Queries on-screen windows ordered front-to-back and converts them to screen-local
     /// top-left coordinates matching `frostveil-core`.
+    ///
+    /// Crucially, maximized / menu-bar-touching windows are ALWAYS included with
+    /// `top_edge_blocked = true` so they properly occlude any windows sitting behind them.
     func captureSurfaces(for screen: NSScreen) -> [FvWindowSurface] {
         guard let displayID = screen.displayID else { return [] }
         let displayBounds = CGDisplayBounds(displayID)
         let menuBarHeight = max(0.0, screen.frame.maxY - screen.visibleFrame.maxY)
 
         var surfaces: [FvWindowSurface] = []
-        surfaces.reserveCapacity(24)
+        surfaces.reserveCapacity(32)
 
         let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
         if let infoList = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] {
@@ -33,9 +36,18 @@ final class WindowTracker {
                     continue
                 }
 
+                let isOnscreen = (info[kCGWindowIsOnscreen as String] as? NSNumber)?.boolValue ?? true
+                guard isOnscreen else { continue }
+
+                if let ownerName = info[kCGWindowOwnerName as String] as? String,
+                   ownerName == "Window Server" || ownerName == "Control Center" || ownerName == "Notification Center" {
+                    continue
+                }
+
                 let windowID = windowIDNum.uint64Value
                 let alpha = (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1.0
-                if alpha < 0.08 || cgRect.width < 64 || cgRect.height < 28 {
+                // Skip invisible / near-transparent helper overlays so they don't create false surfaces.
+                if alpha < 0.5 || cgRect.width < 64 || cgRect.height < 28 {
                     continue
                 }
 
@@ -47,10 +59,9 @@ final class WindowTracker {
                 let localX = cgRect.origin.x - displayBounds.origin.x
                 let localY = cgRect.origin.y - displayBounds.origin.y
 
-                // Ignore full-screen/maximized windows whose top touches the menu bar with no room.
-                if localY <= menuBarHeight + 2 {
-                    continue
-                }
+                // Windows whose top edge touches the menu bar cannot pile snow on top,
+                // but MUST remain in the Z-order list to occlude windows A/B behind them!
+                let topEdgeBlocked = localY <= menuBarHeight + 4.0
 
                 surfaces.append(FvWindowSurface(
                     id: windowID,
@@ -59,7 +70,8 @@ final class WindowTracker {
                     y: Float(localY),
                     width: Float(cgRect.width),
                     height: Float(cgRect.height),
-                    corner_radius: 10.0
+                    corner_radius: 10.0,
+                    top_edge_blocked: topEdgeBlocked
                 ))
             }
         }
@@ -68,7 +80,6 @@ final class WindowTracker {
         let bottomDockHeight = screen.visibleFrame.minY - screen.frame.minY
         if bottomDockHeight > 8.0 {
             let dockY = screen.frame.height - bottomDockHeight
-            // Approximate centered Dock pill width if exact AX Dock frame is not queried.
             let dockWidth = min(screen.frame.width * 0.62, max(360.0, screen.frame.width - 260.0))
             let dockX = (screen.frame.width - dockWidth) * 0.5
             surfaces.append(FvWindowSurface(
@@ -78,7 +89,8 @@ final class WindowTracker {
                 y: Float(dockY),
                 width: Float(dockWidth),
                 height: Float(bottomDockHeight),
-                corner_radius: 16.0
+                corner_radius: 16.0,
+                top_edge_blocked: false
             ))
         }
 

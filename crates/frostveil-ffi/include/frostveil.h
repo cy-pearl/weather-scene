@@ -77,6 +77,7 @@ typedef struct FvWindowSurface {
     float width;
     float height;
     float corner_radius;
+    bool top_edge_blocked;
 } FvWindowSurface;
 
 /* 32-byte aligned GPU-ready snow particle instance (flake, spray, or falling snow chunk). */

@@ -38,8 +38,10 @@ pub struct GlassDrop {
     pub vx: f32,
     pub vy: f32,
     pub radius: f32,
-    /// Organic horizontal lobe asymmetry in `[-0.26, 0.26]` so drops aren't robotic circles.
+    /// Per-drop organic polar shape seed in `[0.0, TAU*10]` driving unique irregular water silhouettes.
     pub asymmetry: f32,
+    /// Stochastic lateral meander bias (px/s) so running drops curve organically instead of straight lines.
+    pub drift_bias: f32,
     /// Radius threshold needed to overcome static glass friction and start gliding.
     pub stick_threshold: f32,
     /// Remaining snag pause time (seconds) on microscopic glass roughness.
@@ -85,7 +87,7 @@ pub struct HangingDrop {
     pub world_x: f32,
     pub world_y: f32,
     pub radius: f32,
-    /// Vertical elongation ratio (`1.0..=1.78`) as gravity pulls the drop downward.
+    /// Vertical elongation ratio (`1.0..=1.55`) as gravity pulls the drop downward.
     pub stretch: f32,
     pub wobble_phase: f32,
     pub sway_offset: f32,
@@ -143,18 +145,18 @@ impl RainSystem {
     pub fn new() -> Self {
         Self {
             streaks: Vec::with_capacity(560),
-            glass_drops: Vec::with_capacity(640),
-            wet_tracks: Vec::with_capacity(720),
-            hanging_drops: Vec::with_capacity(140),
-            splashes: Vec::with_capacity(380),
+            glass_drops: Vec::with_capacity(420),
+            wet_tracks: Vec::with_capacity(560),
+            hanging_drops: Vec::with_capacity(110),
+            splashes: Vec::with_capacity(320),
             tracked: HashMap::new(),
             ordered_surfaces: Vec::new(),
             spawn_accum: 0.0,
             base_max_streaks: 260,
-            max_glass_drops: 580,
-            max_wet_tracks: 640,
-            max_hanging: 110,
-            max_splashes: 360,
+            max_glass_drops: 360,
+            max_wet_tracks: 520,
+            max_hanging: 90,
+            max_splashes: 300,
         }
     }
 
@@ -382,7 +384,9 @@ impl RainSystem {
         for seg in &mut self.wet_tracks {
             let mx = (seg.world_x0 + seg.world_x1) * 0.5;
             let my = (seg.world_y0 + seg.world_y1) * 0.5;
-            seg.occluded = Self::point_occluded(ordered, seg.surface_id, mx, my);
+            seg.occluded = Self::point_occluded(ordered, seg.surface_id, mx, my)
+                || Self::point_occluded(ordered, seg.surface_id, seg.world_x0, seg.world_y0)
+                || Self::point_occluded(ordered, seg.surface_id, seg.world_x1, seg.world_y1);
         }
         for h in &mut self.hanging_drops {
             h.occluded = Self::point_occluded(ordered, h.surface_id, h.world_x, h.world_y + 1.0);
@@ -570,9 +574,10 @@ impl RainSystem {
             vx: 0.0,
             vy: 0.0,
             radius,
-            asymmetry: rng.range(-0.24, 0.24),
-            stick_threshold: rng.range(1.95, 2.75),
-            stall_timer: rng.range(0.05, 0.45),
+            asymmetry: rng.range(0.0, std::f32::consts::TAU * 10.0),
+            drift_bias: rng.range(-24.0, 24.0),
+            stick_threshold: rng.range(2.55, 3.55),
+            stall_timer: rng.range(0.08, 0.55),
             last_track_x: lx,
             last_track_y: ly,
             bead_accum: 0.0,
@@ -580,7 +585,7 @@ impl RainSystem {
             age: 0.0,
             is_trail,
             occluded: false,
-            alpha: if is_trail { 0.56 } else { 0.88 },
+            alpha: if is_trail { 0.52 } else { 0.90 },
         });
     }
 
@@ -598,7 +603,7 @@ impl RainSystem {
             // Drop oldest segment.
             self.wet_tracks.remove(0);
         }
-        let max_age = 10.5;
+        let max_age = 6.5;
         self.wet_tracks.push(WetTrackSegment {
             surface_id,
             local_x0: lx0,
@@ -609,10 +614,10 @@ impl RainSystem {
             world_y0: rect.y + ly0,
             world_x1: rect.x + lx1,
             world_y1: rect.y + ly1,
-            width: width.clamp(0.75, 2.2),
+            width: width.clamp(0.65, 1.85),
             age: 0.0,
             max_age,
-            alpha: 0.52,
+            alpha: 0.36,
             occluded: false,
         });
     }
@@ -660,7 +665,7 @@ impl RainSystem {
                 self.wet_tracks.swap_remove(i);
             } else {
                 let frac = 1.0 - (seg.age / seg.max_age);
-                seg.alpha = frac * frac * 0.52;
+                seg.alpha = frac * frac * 0.36;
                 i += 1;
             }
         }
@@ -711,22 +716,22 @@ impl RainSystem {
                     continue;
                 }
 
-                // 1. Hit top edge of window or Dock: spatter fine mist & occasional runner beads.
-                if prev_y <= surf.rect.y + 4.5 && s.y >= surf.rect.y {
+                // 1. Hit exposed top edge of floating window/Dock: gentle splash + rare top bead
+                //    (kept low so drops never crowd artificially in a dense band along the titlebar).
+                if !surf.top_edge_blocked && prev_y <= surf.rect.y + 4.5 && s.y >= surf.rect.y {
                     if !self.is_point_occluded(surf.id, s.x, surf.rect.y + 1.0) {
-                        let splash_n = if storm > 0.5 { 3 } else { 2 };
+                        let splash_n = if storm > 0.5 { 2 } else { 1 };
                         self.spawn_impact_splash(s.x, surf.rect.y, splash_n, surf.id, rng);
-                        if s.depth > 0.45 && rng.next_f32() < (0.36 + storm * 0.25) {
+                        if s.depth > 0.55 && rng.next_f32() < (0.06 + storm * 0.08) {
                             let local_x = s.x - surf.rect.x;
-                            let local_y = rng.range(3.0, (surf.rect.height * 0.24).clamp(6.0, 48.0));
-                            // Power-law size distribution: mostly fine mist, some medium clinging beads.
+                            let local_y = rng.range(6.0, (surf.rect.height * 0.16).clamp(12.0, 56.0));
                             let roll = rng.next_f32();
-                            let r = if roll < 0.55 {
-                                rng.range(0.65, 1.35)
-                            } else if roll < 0.85 {
-                                rng.range(1.4, 2.25)
+                            let r = if roll < 0.45 {
+                                rng.range(1.15, 1.95)
+                            } else if roll < 0.82 {
+                                rng.range(2.0, 3.1)
                             } else {
-                                rng.range(2.25, 3.05)
+                                rng.range(3.15, 4.1)
                             };
                             self.try_spawn_glass_drop(surf, local_x, local_y, r, false, rng);
                         }
@@ -736,20 +741,20 @@ impl RainSystem {
                 } else if surf.kind == SurfaceKind::Window
                     && s.y > surf.rect.y + 8.0
                     && s.y < surf.rect.bottom() - 8.0
-                    && s.depth > 0.62
+                    && s.depth > 0.52
                 {
-                    // 2. Wind-blown rain striking exposed glass pane directly.
-                    let hit_prob = dt * (0.95 + cfg.intensity * 1.45 + storm * 1.25);
+                    // 2. Natural wind-driven rain striking exposed glass pane evenly across full height.
+                    let hit_prob = dt * (1.25 + cfg.intensity * 1.85 + storm * 1.45);
                     if rng.next_f32() < hit_prob && !self.is_point_occluded(surf.id, s.x, s.y) {
                         let local_x = s.x - surf.rect.x;
                         let local_y = s.y - surf.rect.y;
                         let roll = rng.next_f32();
-                        let r = if roll < 0.62 {
-                            rng.range(0.65, 1.35)
-                        } else if roll < 0.90 {
-                            rng.range(1.4, 2.3)
+                        let r = if roll < 0.45 {
+                            rng.range(1.15, 1.95)
+                        } else if roll < 0.83 {
+                            rng.range(2.0, 3.15)
                         } else {
-                            rng.range(2.3, 2.95)
+                            rng.range(3.2, 4.25)
                         };
                         self.try_spawn_glass_drop(surf, local_x, local_y, r, false, rng);
                         impacted = true;
@@ -786,6 +791,36 @@ impl RainSystem {
         })
     }
 
+    /// Subtle lateral capillary pull toward a nearby smaller bead just below a gliding drop,
+    /// producing realistic meandering paths instead of parallel ruler-straight vertical streaks.
+    fn nearby_bead_steer(&self, idx: usize) -> f32 {
+        let cur = &self.glass_drops[idx];
+        if cur.is_trail || cur.radius < cur.stick_threshold * 0.82 {
+            return 0.0;
+        }
+        let mut best_dx = 0.0f32;
+        let mut best_dist_sq = 26.0 * 26.0;
+        for (j, other) in self.glass_drops.iter().enumerate() {
+            if j == idx || other.surface_id != cur.surface_id {
+                continue;
+            }
+            let dy = other.local_y - cur.local_y;
+            if dy < 3.0 || dy > 26.0 {
+                continue;
+            }
+            let dx = other.local_x - cur.local_x;
+            if dx.abs() > 15.0 {
+                continue;
+            }
+            let d2 = dx * dx + dy * dy;
+            if d2 < best_dist_sq {
+                best_dist_sq = d2;
+                best_dx = dx;
+            }
+        }
+        (best_dx * 2.4).clamp(-32.0, 32.0)
+    }
+
     fn step_glass_drops(
         &mut self,
         cfg: &SimulationConfig,
@@ -797,7 +832,7 @@ impl RainSystem {
         rng: &mut Rng,
     ) {
         let cursor_speed = (cvx * cvx + cvy * cvy).sqrt();
-        let wind_bias = wind.velocity_at(0.5, 0.8) * 0.05;
+        let wind_bias = wind.velocity_at(0.5, 0.8) * 0.06;
 
         let mut new_trails: Vec<(WindowSurface, f32, f32, f32)> = Vec::new();
         let mut new_segments: Vec<(u64, Rect, f32, f32, f32, f32, f32)> = Vec::new();
@@ -824,20 +859,21 @@ impl RainSystem {
                 let d_ro = &self.glass_drops[i];
                 !d_ro.is_trail && self.is_on_wet_track(sid, d_ro.local_x, d_ro.local_y)
             };
+            let bead_steer = self.nearby_bead_steer(i);
 
             let d = &mut self.glass_drops[i];
             d.age += dt;
 
             if d.is_trail {
-                let life = 8.5;
+                let life = 6.5;
                 if d.age > life {
                     self.glass_drops.swap_remove(i);
                     continue;
                 }
-                d.alpha = (1.0 - (d.age / life)).clamp(0.0, 1.0) * 0.54;
-            } else if cfg.melt_enabled && d.age > 26.0 && d.vy < 1.0 {
+                d.alpha = (1.0 - (d.age / life)).clamp(0.0, 1.0) * 0.50;
+            } else if cfg.melt_enabled && d.age > 24.0 && d.vy < 1.0 {
                 d.radius -= dt * 0.09;
-                if d.radius < 0.55 {
+                if d.radius < 0.75 {
                     self.glass_drops.swap_remove(i);
                     continue;
                 }
@@ -847,7 +883,7 @@ impl RainSystem {
             if cursor.active && !d.occluded && cursor_speed > 20.0 {
                 let dx = d.world_x - cursor.x;
                 let dy = d.world_y - cursor.y;
-                let smear_r = 25.0;
+                let smear_r = 26.0;
                 let dist_sq = dx * dx + dy * dy;
                 if dist_sq < smear_r * smear_r {
                     let dist = dist_sq.sqrt();
@@ -856,7 +892,7 @@ impl RainSystem {
                     d.vy += (cvy * factor * 0.36).max(20.0 * factor);
                     d.stall_timer = 0.0;
                     d.is_trail = false;
-                    if d.radius > 2.0 && factor > 0.45 && rng.next_f32() < 0.32 {
+                    if d.radius > 2.2 && factor > 0.45 && rng.next_f32() < 0.30 {
                         d.radius *= 0.85;
                         new_trails.push((
                             WindowSurface {
@@ -864,34 +900,45 @@ impl RainSystem {
                                 kind: ts.kind,
                                 rect: ts.rect,
                                 corner_radius: 10.0,
+                                top_edge_blocked: false,
                             },
                             d.local_x + rng.range(-5.0, 5.0),
                             d.local_y + rng.range(-5.0, 5.0),
-                            rng.range(0.6, 1.05),
+                            rng.range(0.8, 1.35),
                         ));
                     }
                 }
             }
 
-            // Stick-slip gravity gliding (lubricated faster on pre-wetted capillary tracks!).
+            // Organic stick-slip gravity gliding with meandering random-walk lateral drift.
             if !d.is_trail {
                 if d.stall_timer > 0.0 {
                     d.stall_timer = (d.stall_timer - dt).max(0.0);
                     d.vy *= (1.0 - dt * 10.0).max(0.0);
-                } else if d.radius >= d.stick_threshold || (on_wet_track && d.radius >= d.stick_threshold * 0.82) {
-                    let excess = (d.radius - d.stick_threshold + 0.6).clamp(0.15, 3.6);
-                    let wet_boost = if on_wet_track { 1.42 } else { 1.0 };
-                    let target_vy = (24.0 + excess * 48.0) * wet_boost;
-                    d.vy += (target_vy - d.vy) * (dt * 4.0).min(1.0);
+                } else if d.radius >= d.stick_threshold
+                    || (on_wet_track && d.radius >= d.stick_threshold * 0.82)
+                {
+                    let excess = (d.radius - d.stick_threshold + 0.65).clamp(0.15, 3.6);
+                    let wet_boost = if on_wet_track { 1.38 } else { 1.0 };
+                    let target_vy = (18.0 + excess * 36.0) * wet_boost;
+                    d.vy += (target_vy - d.vy) * (dt * 3.8).min(1.0);
 
-                    d.wobble_phase += dt * (3.6 + excess * 1.4);
-                    let weave = d.wobble_phase.sin() * (if on_wet_track { 6.0 } else { 14.0 }) + wind_bias;
-                    d.vx += (weave - d.vx) * (dt * 5.0).min(1.0);
+                    // Stochastic deflection shifts on microscopic glass irregularities -> curved paths!
+                    if rng.next_f32() < dt * 1.8 {
+                        d.drift_bias = rng.range(-28.0, 28.0);
+                    }
+                    d.wobble_phase += dt * (2.6 + excess * 1.1);
+                    let weave = d.drift_bias * 0.65
+                        + d.wobble_phase.sin() * (if on_wet_track { 8.0 } else { 18.0 })
+                        + bead_steer
+                        + wind_bias;
+                    d.vx += (weave - d.vx) * (dt * 4.5).min(1.0);
 
                     // Microscopic glass roughness catch (much rarer on already-wet tracks).
-                    let snag_prob = if on_wet_track { 0.18 } else { 0.58 };
-                    if d.radius < 3.4 && rng.next_f32() < dt * snag_prob {
-                        d.stall_timer = rng.range(0.16, 0.72);
+                    let snag_prob = if on_wet_track { 0.20 } else { 0.65 };
+                    if d.radius < 4.1 && rng.next_f32() < dt * snag_prob {
+                        d.stall_timer = rng.range(0.18, 0.85);
+                        d.drift_bias = rng.range(-28.0, 28.0);
                     }
                 } else {
                     d.vy *= (1.0 - dt * 8.0).max(0.0);
@@ -900,19 +947,19 @@ impl RainSystem {
                 d.vy *= (1.0 - dt * 9.0).max(0.0);
             }
 
-            d.vx *= (1.0 - dt * 4.5).max(0.0);
+            d.vx *= (1.0 - dt * 3.8).max(0.0);
 
             let dy = d.vy * dt;
             let dx = d.vx * dt;
             d.local_x += dx;
             d.local_y += dy;
 
-            // Emit continuous wet capillary track segments + occasional irregular pinch-off micro-beads.
-            if !d.is_trail && d.radius > 1.55 {
+            // Emit fine curved capillary track segments + occasional irregular pinch-off micro-beads.
+            if !d.is_trail && d.radius > 1.85 {
                 let seg_dist = ((d.local_x - d.last_track_x).powi(2)
                     + (d.local_y - d.last_track_y).powi(2))
                 .sqrt();
-                if seg_dist >= 4.5 {
+                if seg_dist >= 3.5 {
                     new_segments.push((
                         sid,
                         ts.rect,
@@ -920,7 +967,7 @@ impl RainSystem {
                         d.last_track_y,
                         d.local_x,
                         d.local_y,
-                        d.radius * 0.55,
+                        d.radius * 0.44,
                     ));
                     d.last_track_x = d.local_x;
                     d.last_track_y = d.local_y;
@@ -928,20 +975,21 @@ impl RainSystem {
 
                 if dy > 0.05 {
                     d.bead_accum += dy;
-                    // Irregular spacing (14..28px) avoids robotic dotted-line artifacts!
-                    if d.bead_accum >= rng.range(14.0, 28.0) {
+                    // Irregular spacing (18..38px) avoids robotic dotted-line artifacts!
+                    if d.bead_accum >= rng.range(18.0, 38.0) {
                         d.bead_accum = 0.0;
-                        d.radius = (d.radius - 0.032).max(1.1);
+                        d.radius = (d.radius - 0.035).max(1.25);
                         new_trails.push((
                             WindowSurface {
                                 id: sid,
                                 kind: ts.kind,
                                 rect: ts.rect,
                                 corner_radius: 10.0,
+                                top_edge_blocked: false,
                             },
-                            d.local_x + rng.range(-0.6, 0.6),
-                            (d.local_y - d.radius * 1.4).max(2.0),
-                            rng.range(0.55, 0.98),
+                            d.local_x + rng.range(-0.9, 0.9),
+                            (d.local_y - d.radius * 1.35).max(2.0),
+                            rng.range(0.75, 1.35),
                         ));
                     }
                 }
@@ -952,7 +1000,7 @@ impl RainSystem {
                 let lx = d.local_x.clamp(6.0, (ts.rect.width - 6.0).max(6.0));
                 let radius = d.radius;
                 self.glass_drops.swap_remove(i);
-                if radius > 1.05 {
+                if radius > 1.25 {
                     to_hang.push((sid, lx, ts.rect.x + lx, ts.rect.bottom(), radius));
                 }
                 continue;
@@ -970,11 +1018,11 @@ impl RainSystem {
                         y: world_y,
                         vx: vx * 0.5,
                         vy: 30.0,
-                        radius: r.clamp(1.0, 3.0),
+                        radius: r.clamp(1.1, 3.2),
                         life: 0.0,
                         max_life: 0.9,
                         opacity: 0.84,
-                        heavy_drip: r > 1.9,
+                        heavy_drip: r > 2.2,
                         origin_surface_id: sid,
                     });
                 }
@@ -986,7 +1034,7 @@ impl RainSystem {
             i += 1;
         }
 
-        // Coalescence: overlapping drops merge cleanly (sweeping up fine mist along a runner's path!).
+        // Coalescence: overlapping drops merge organically (reshaping contour & nudging direction!).
         let mut a = 0;
         while a < self.glass_drops.len() {
             let mut b = a + 1;
@@ -997,22 +1045,24 @@ impl RainSystem {
                 }
                 let dx = self.glass_drops[a].local_x - self.glass_drops[b].local_x;
                 let dy = self.glass_drops[a].local_y - self.glass_drops[b].local_y;
-                let merge_dist = (self.glass_drops[a].radius + self.glass_drops[b].radius) * 1.02;
+                let merge_dist = (self.glass_drops[a].radius + self.glass_drops[b].radius) * 1.04;
                 if dx * dx + dy * dy <= merge_dist * merge_dist {
                     let ra = self.glass_drops[a].radius;
                     let rb = self.glass_drops[b].radius;
-                    // Realistic glass bead ceiling ~3.95px radius so drops stay crisp & believable.
-                    let merged_r = (ra * ra + rb * rb).sqrt().min(3.95);
+                    // Realistic glass puddle ceiling ~4.65px radius.
+                    let merged_r = (ra * ra + rb * rb).sqrt().min(4.65);
                     let keep_a = ra >= rb;
                     let (keeper, absorbed) = if keep_a { (a, b) } else { (b, a) };
                     let abs_vy = self.glass_drops[absorbed].vy;
                     let k = &mut self.glass_drops[keeper];
                     k.radius = merged_r;
                     k.is_trail = false;
-                    k.alpha = 0.9;
+                    k.alpha = 0.92;
                     k.age = 0.0;
                     k.stall_timer = 0.0;
-                    k.vy = k.vy.max(abs_vy) + 16.0;
+                    k.asymmetry = (k.asymmetry + rng.range(0.7, 2.6)) % (std::f32::consts::TAU * 10.0);
+                    k.drift_bias = rng.range(-26.0, 26.0);
+                    k.vy = k.vy.max(abs_vy) + 14.0;
 
                     if keep_a {
                         self.glass_drops.swap_remove(b);
@@ -1237,17 +1287,17 @@ impl RainSystem {
                 continue;
             }
             let drop_count =
-                ((surf.rect.width * surf.rect.height) / 1700.0).clamp(16.0, 62.0) as usize;
+                ((surf.rect.width * surf.rect.height) / 3000.0).clamp(12.0, 42.0) as usize;
             for _ in 0..drop_count {
                 let lx = rng.range(8.0, (surf.rect.width - 8.0).max(9.0));
-                let ly = rng.range(5.0, (surf.rect.height - 10.0).max(6.0));
+                let ly = rng.range(8.0, (surf.rect.height - 10.0).max(9.0));
                 let roll = rng.next_f32();
-                let r = if roll < 0.60 {
-                    rng.range(0.65, 1.35)
-                } else if roll < 0.88 {
-                    rng.range(1.4, 2.25)
+                let r = if roll < 0.45 {
+                    rng.range(1.15, 1.95)
+                } else if roll < 0.80 {
+                    rng.range(2.0, 3.15)
                 } else {
-                    rng.range(2.35, 3.1)
+                    rng.range(3.25, 4.35)
                 };
                 self.try_spawn_glass_drop(surf, lx, ly, r, false, rng);
             }

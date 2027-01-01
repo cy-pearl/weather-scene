@@ -140,7 +140,9 @@ fragment float4 particleFragment(ParticleVaryings in [[stage_in]]) {
         discard_fragment();
     }
 
-    float feather = (in.kind == 2u) ? smoothstep(1.0, 0.35, dist) : smoothstep(1.0, 0.12, dist);
+    float feather = (in.kind == 2u)
+        ? (1.0 - smoothstep(0.35, 1.0, dist))
+        : (1.0 - smoothstep(0.12, 1.0, dist));
     float alpha = feather * in.alpha;
 
     float3 farColor = float3(0.86, 0.92, 1.0);
@@ -217,7 +219,7 @@ fragment float4 rainStreakFragment(RainStreakVaryings in [[stage_in]]) {
     float tipGlow = smoothstep(0.75, 1.0, in.uv.y) * 0.35;
     float alpha = edgeSoft * tailFade * in.alpha;
 
-    float3 color = mix(float3(0.76, 0.87, 0.98), float3(0.96, 0.99, 1.0), tipGlow + in.depth * 0.35);
+    float3 color = mix(float3(0.84, 0.90, 0.96), float3(0.99, 1.0, 1.0), tipGlow + in.depth * 0.35);
     return float4(color * alpha, alpha);
 }
 
@@ -237,7 +239,7 @@ vertex WetTrackVaryings wetTrackVertex(
     float2 dir = delta / len;
     float2 perp = float2(-dir.y, dir.x);
 
-    float halfW = max(t.width * 0.85, 0.75);
+    float halfW = max(t.width * 0.72, 0.65);
     float2 pos = mix(p0, p1, corner.y) + perp * ((corner.x * 2.0 - 1.0) * halfW);
 
     WetTrackVaryings out;
@@ -248,15 +250,15 @@ vertex WetTrackVaryings wetTrackVertex(
 }
 
 fragment float4 wetTrackFragment(WetTrackVaryings in [[stage_in]]) {
-    // Whisper-thin glossy capillary channel: faint dark edge meniscus + soft center sheen.
+    // Whisper-delicate clear water trail: neutral pearly edge + soft white sheen (never dark gray lines on white).
     float rx = abs(in.uv.x * 2.0 - 1.0);
-    float core = 1.0 - smoothstep(0.1, 0.75, rx);
-    float meniscusEdge = smoothstep(0.45, 0.82, rx) * (1.0 - smoothstep(0.82, 1.0, rx));
+    float core = 1.0 - smoothstep(0.08, 0.70, rx);
+    float meniscusEdge = smoothstep(0.48, 0.84, rx) * (1.0 - smoothstep(0.84, 1.0, rx));
 
-    float sheenA = core * 0.16 * in.alpha;
-    float edgeA = meniscusEdge * 0.14 * in.alpha;
-    float3 sheenCol = float3(0.82, 0.91, 1.0);
-    float3 edgeCol = float3(0.03, 0.07, 0.14);
+    float sheenA = core * 0.14 * in.alpha;
+    float edgeA = meniscusEdge * 0.095 * in.alpha;
+    float3 sheenCol = float3(1.0, 1.0, 1.0);
+    float3 edgeCol = float3(0.52, 0.56, 0.61);
 
     float outA = sheenA + edgeA * (1.0 - sheenA);
     float3 outRGB = sheenCol * sheenA + edgeCol * edgeA * (1.0 - sheenA);
@@ -272,12 +274,13 @@ vertex WaterDropVaryings waterDropVertex(
     WaterDropInstance d = drops[instanceID];
     float2 corner = kQuadVertices[vertexID];
 
-    float rx = d.radius * 1.45;
-    float ry = d.radius * max(d.stretch, 1.0) * 1.45;
+    // Generous quad padding (1.72x) so organic multi-harmonic lobes & soft exterior micro-shadow never clip.
+    float rx = d.radius * 1.72;
+    float ry = d.radius * max(d.stretch, 1.0) * 1.72;
     float2 center = float2(d.x, d.y);
     if (d.kind == 2u) {
         // Hanging bezel drop: pin top tightly underneath window bottom edge.
-        center.y = d.y + ry * 0.56;
+        center.y = d.y + ry * 0.44;
     }
 
     float2 pos = center + (corner * 2.0 - 1.0) * float2(rx, ry);
@@ -292,62 +295,91 @@ vertex WaterDropVaryings waterDropVertex(
     return out;
 }
 
+static inline float organicDropRadius(float theta, float seed, float blobAmp, uint kind) {
+    // 3 incommensurate angular harmonics create genuinely unique, non-uniform water silhouettes:
+    // flattened pillows, lopsided beans, subtle kidneys, oblique beads — zero uniform cartoon teardrops.
+    float h2 = 0.115 * sin(2.0 * theta + seed * 1.13);
+    float h3 = 0.078 * cos(3.0 * theta - seed * 1.71);
+    float h4 = 0.040 * sin(4.0 * theta + seed * 2.39);
+    float sag = (kind == 0u) ? (0.032 * sin(theta)) : 0.0;
+    return 0.64 + (h2 + h3 + h4) * blobAmp + sag;
+}
+
 fragment float4 waterDropFragment(WaterDropVaryings in [[stage_in]]) {
     float2 p = in.uv;
+    float seed = in.asymmetry;
+    float moveFactor = clamp((in.stretch - 1.0) / 0.36, 0.0, 1.0);
 
-    // Shape distortion: organic bottom-heavy pear silhouette for resting beads,
-    // tapered tear head for fast runners, and tight pinched meniscus for hanging bezel drops.
     if (in.kind == 2u) {
-        float neck = mix(0.42, 1.04, smoothstep(-0.92, 0.35, p.y));
-        p.x /= max(neck, 0.25);
-    } else if (in.kind == 0u) {
-        float runnerPinch = mix(0.76, 1.05, smoothstep(-0.85, 0.45, p.y));
-        float taper = mix(1.0, runnerPinch, clamp((in.stretch - 1.0) * 1.4, 0.0, 1.0));
-        // Subtle gravity sag & horizontal organic asymmetry.
-        p.x = (p.x - in.asymmetry * 0.14 * (1.0 - p.y * p.y)) / max(taper, 0.35);
+        // Hanging bezel bead: gently pinched contact neck at top, rounded gravity belly below.
+        float neck = mix(0.58, 1.06, smoothstep(-0.88, 0.25, p.y));
+        p.x /= max(neck, 0.35);
+    } else if (in.kind == 0u || in.kind == 1u) {
+        // Organic slant & sinuous wiggle for moving beads (avoid stiff symmetrical teardrop cones).
+        float slant = sin(seed * 1.37) * 0.11;
+        p.x += slant * p.y;
+        p.x += sin(p.y * 2.4 + seed) * 0.065 * moveFactor;
+        float belly = mix(0.92, 1.08, smoothstep(-0.72, 0.55, p.y));
+        p.x /= mix(1.0, belly, moveFactor * 0.7);
     }
 
-    // Tight dark underside contact meniscus shadow (anchors clear water onto glass).
-    float shadowDist = length(p - float2(0.05, 0.13));
-    float contactShadow = (in.kind != 3u)
-        ? (1.0 - smoothstep(0.62, 0.90, shadowDist)) * 0.44 * in.alpha
-        : 0.0;
+    float blobAmp = (in.kind == 3u) ? 0.08 : ((in.kind == 2u) ? 0.18 : 1.0);
+    float rawDist = length(p);
+    float theta = atan2(p.y, p.x);
+    float organicR = organicDropRadius(theta, seed, blobAmp, in.kind);
+    float u = rawDist / max(organicR, 0.30);
 
-    float dist = length(p);
-    if (dist > 0.94 && contactShadow <= 0.002) {
+    // Matching organic exterior micro-shadow shifted subtly down-right (ONLY outside drop interior!).
+    float2 sp = p - float2(0.055, 0.095);
+    float sOrganicR = organicDropRadius(atan2(sp.y, sp.x), seed, blobAmp, in.kind);
+    float su = length(sp) / max(sOrganicR, 0.30);
+
+    if (u > 1.06 && su > 1.16) {
         discard_fragment();
     }
 
-    float bodyMask = 1.0 - smoothstep(0.74, 0.88, dist);
-
-    // True clear-water lens optics (NOT milky blue paint!):
-    // 1. Dark upper refracted lens interior (inverted dark glass/sky reflection)
-    float upperDark = smoothstep(0.25, -0.78, p.y) * bodyMask * 0.36 * in.alpha;
-    // 2. Delicate Fresnel rim around perimeter
-    float rim = smoothstep(0.58, 0.82, dist) * bodyMask * 0.22 * in.alpha;
-    // 3. Focused lower caustic crescent (light bent through curved water meniscus)
-    float caustic = smoothstep(0.16, 0.78, p.y) * smoothstep(0.26, 0.80, dist) * bodyMask * 0.56 * in.alpha;
-    // 4. Razor-sharp micro specular pin-glint at top-left
-    float specDist = length((p - float2(-0.30, -0.34)) * float2(1.0, 1.35));
-    float spec = (1.0 - smoothstep(0.02, 0.17, specDist)) * bodyMask * 0.85 * in.alpha;
+    float bodyMask = 1.0 - smoothstep(0.91, 1.02, u);
 
     if (in.kind == 3u) {
-        // Crisp airborne splash micro-droplet
-        float splashA = bodyMask * 0.68 * in.alpha;
-        float3 splashCol = float3(0.84, 0.93, 1.0);
+        // Crisp clear airborne splash micro-droplet
+        float splashA = bodyMask * 0.55 * in.alpha;
+        float3 splashCol = float3(0.95, 0.98, 1.0);
         return float4(splashCol * splashA, splashA);
     }
 
-    // Composite optical layers in premultiplied alpha:
-    // Start with dark contact meniscus + dark upper lens refraction, then add bright caustic & glint.
-    float darkA = clamp(contactShadow + upperDark * (1.0 - contactShadow), 0.0, 0.72);
-    float3 darkRGB = float3(0.02, 0.05, 0.11) * darkA;
+    float2 dir = (rawDist > 1e-4) ? (p / rawDist) : float2(0.0, 0.0);
 
-    float lightA = clamp(rim + caustic + spec, 0.0, 0.92);
-    float3 lightCol = mix(float3(0.76, 0.88, 0.99), float3(1.0, 1.0, 1.0), clamp(spec * 1.4, 0.0, 1.0));
-    float3 lightRGB = lightCol * lightA;
+    // Crystal-clear transparent water optics engineered for BOTH pure white (#FFF) and dark windows:
+    // 1. Interior stays ~97.5% see-through (zero blue-black pigment filling the droplet!).
+    float interiorGlassA = bodyMask * 0.022 * in.alpha;
 
-    float3 outRGB = lightRGB + darkRGB * (1.0 - lightA);
-    float outA = lightA + darkA * (1.0 - lightA);
+    // 2. Neutral pearly silver-gray Fresnel meniscus rim (delicate along lower-right contour)
+    //    + whisper-soft exterior drop shadow strictly outside the transparent center.
+    float shadeBias = mix(0.35, 1.0, smoothstep(-0.30, 0.72, dir.y * 0.78 + dir.x * 0.45));
+    float meniscusRimA = smoothstep(0.70, 0.95, u) * bodyMask * shadeBias * 0.30 * in.alpha;
+    float outerShadowA = (1.0 - smoothstep(0.84, 1.14, su)) * (1.0 - bodyMask * 0.92) * 0.17 * in.alpha;
+    float shadeA = clamp(meniscusRimA + outerShadowA * (1.0 - meniscusRimA), 0.0, 0.38);
+    float3 shadeCol = float3(0.46, 0.50, 0.55);
+
+    // 3. Pure-white optical highlights: upper-left Fresnel catchlight, lower refracted caustic arc,
+    //    and a crisp off-center pinpoint specular glint evaluated at fixed top-left organic radius.
+    float topCatchA = smoothstep(0.72, 0.96, u)
+        * (1.0 - smoothstep(-0.75, 0.15, dir.y * 0.75 + dir.x * 0.65))
+        * bodyMask * 0.36 * in.alpha;
+    float causticA = smoothstep(0.14, 0.88, dir.y)
+        * smoothstep(0.34, 0.88, u)
+        * (1.0 - smoothstep(0.88, 0.99, u))
+        * bodyMask * 0.54 * in.alpha;
+    float specR = organicDropRadius(-2.35619, seed, blobAmp, in.kind);
+    float2 specPos = float2(-0.34, -0.36) * specR;
+    float specDist = length((p - specPos) * float2(1.0, 1.32)) / max(specR, 0.30);
+    float specA = (1.0 - smoothstep(0.02, 0.21, specDist)) * bodyMask * 0.88 * in.alpha;
+
+    float lightA = clamp(interiorGlassA + topCatchA + causticA + specA, 0.0, 0.94);
+    float3 lightCol = float3(0.99, 0.995, 1.0);
+
+    // Premultiplied alpha composite: bright optical highlights over delicate neutral glass rim/shadow.
+    float3 outRGB = lightCol * lightA + (shadeCol * shadeA) * (1.0 - lightA);
+    float outA = lightA + shadeA * (1.0 - lightA);
     return float4(outRGB, outA);
 }

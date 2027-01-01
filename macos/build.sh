@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MACOS_DIR="$ROOT_DIR/macos"
-VERSION="0.1.0"
+VERSION="0.1.1"
 APP_NAME="Weather Scene"
 EXEC_NAME="WeatherScene"
 APP_BUNDLE="$MACOS_DIR/build/${APP_NAME}.app"

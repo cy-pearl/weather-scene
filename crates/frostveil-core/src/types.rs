@@ -74,6 +74,9 @@ pub struct WindowSurface {
     pub rect: Rect,
     /// Top-corner radius in logical pixels (e.g. ~10px on modern macOS windows).
     pub corner_radius: f32,
+    /// True when the window's top edge touches the menu bar / screen top so it has no
+    /// room for top-edge snow drifts, while STILL occluding all windows behind it.
+    pub top_edge_blocked: bool,
 }
 
 /// Active weather precipitation mode.

@@ -198,14 +198,25 @@ impl SurfaceDrift {
         self.rect = new_rect;
     }
 
-    /// Marks heightfield columns occluded by windows sitting in front of this surface.
-    pub fn apply_occlusion(&mut self, in_front_rects: &[Rect]) {
-        let probe_y = self.rect.y + 1.0;
+    /// Marks heightfield columns occluded by windows sitting in front of this surface,
+    /// or blocks the entire top edge when the window touches the menu bar.
+    pub fn apply_occlusion(&mut self, in_front_rects: &[Rect], top_edge_blocked: bool) {
+        if top_edge_blocked {
+            self.occluded.fill(true);
+            self.heights.fill(0.0);
+            return;
+        }
+        let probe_y_below = self.rect.y + 1.0;
         for (i, occ) in self.occluded.iter_mut().enumerate() {
             let cx = self.rect.x + (i as f32 + 0.5) * self.cell_width;
-            *occ = in_front_rects
-                .iter()
-                .any(|r| cx >= r.x && cx <= r.right() && probe_y >= r.y && probe_y <= r.bottom());
+            let snow_top_y = self.rect.y - self.heights[i];
+            let covered = in_front_rects.iter().any(|r| {
+                cx >= r.x
+                    && cx <= r.right()
+                    && r.y <= probe_y_below
+                    && r.bottom() >= snow_top_y
+            });
+            *occ = covered;
         }
     }
 

@@ -246,7 +246,7 @@ impl World {
                 )
             };
 
-            drift.apply_occlusion(&front_rects);
+            drift.apply_occlusion(&front_rects, surf.top_edge_blocked);
             front_rects.push(surf.rect);
             next_drifts.push(drift);
         }
@@ -680,6 +680,7 @@ mod tests {
             kind: SurfaceKind::Window,
             rect: Rect::new(x, y, w, h),
             corner_radius: 10.0,
+            top_edge_blocked: false,
         }
     }
 
@@ -1173,5 +1174,85 @@ mod tests {
             min_w < -0.15 && max_w > 0.15,
             "Random wind mode should oscillate across both left and right (min={min_w}, max={max_w})"
         );
+    }
+
+    #[test]
+    fn maximized_front_window_occludes_background_windows_snow_and_rain() {
+        let mut cfg = SimulationConfig::default();
+        cfg.intensity = 1.0;
+        cfg.melt_enabled = false;
+        let mut world = World::with_seed(1440.0, 900.0, cfg, 950);
+
+        // Background windows A & B sit open and collect snow first.
+        let win_a = test_window(10, 140.0, 110.0, 820.0, 520.0);
+        let win_b = test_window(20, 320.0, 540.0, 680.0, 260.0);
+        world.sync_surfaces(&[win_a, win_b], 1.0 / 60.0);
+        for _ in 0..360 {
+            world.step(1.0 / 60.0);
+        }
+        assert!(
+            world.drift_columns().iter().any(|c| c.surface_id == 10),
+            "background window A should have snow before C is focused"
+        );
+        assert!(
+            world.drift_columns().iter().any(|c| c.surface_id == 20),
+            "background window B should have snow before C is focused"
+        );
+
+        // Now user activates maximized foreground window C touching the menu bar (top_edge_blocked = true).
+        let win_c = WindowSurface {
+            id: 30,
+            kind: SurfaceKind::Window,
+            rect: Rect::new(0.0, 28.0, 1440.0, 872.0),
+            corner_radius: 10.0,
+            top_edge_blocked: true,
+        };
+        world.sync_surfaces(&[win_c, win_a, win_b], 1.0 / 60.0);
+        for _ in 0..60 {
+            world.step(1.0 / 60.0);
+        }
+
+        let visible_a = world.drift_columns().iter().filter(|c| c.surface_id == 10).count();
+        let visible_b = world.drift_columns().iter().filter(|c| c.surface_id == 20).count();
+        let visible_c = world.drift_columns().iter().filter(|c| c.surface_id == 30).count();
+        assert_eq!(visible_a, 0, "maximized C must completely occlude background window A snow");
+        assert_eq!(visible_b, 0, "maximized C must completely occlude background window B snow");
+        assert_eq!(visible_c, 0, "menu-bar-blocked C must not pile snow on its blocked top edge");
+
+        // Switch to Rain mode with the same [C, A, B] stack and verify background rain is 100% hidden.
+        cfg.mode = WeatherMode::Rain;
+        cfg.apply_preset(IntensityPreset::Heavy);
+        world.set_config(cfg);
+        world.sync_surfaces(&[win_c, win_a, win_b], 1.0 / 60.0);
+        world.seed_wet_windows();
+        for _ in 0..180 {
+            world.step(1.0 / 60.0);
+        }
+
+        let bg_drops = world
+            .glass_drops()
+            .iter()
+            .filter(|d| (d.surface_id == 10 || d.surface_id == 20) && !d.occluded)
+            .count();
+        let bg_tracks = world
+            .wet_tracks()
+            .iter()
+            .filter(|t| (t.surface_id == 10 || t.surface_id == 20) && !t.occluded)
+            .count();
+        let bg_hanging = world
+            .hanging_drops()
+            .iter()
+            .filter(|h| (h.surface_id == 10 || h.surface_id == 20) && !h.occluded)
+            .count();
+        let fg_drops = world
+            .glass_drops()
+            .iter()
+            .filter(|d| d.surface_id == 30 && !d.occluded)
+            .count();
+
+        assert_eq!(bg_drops, 0, "maximized C must occlude all background glass raindrops");
+        assert_eq!(bg_tracks, 0, "maximized C must occlude all background wet tracks");
+        assert_eq!(bg_hanging, 0, "maximized C must occlude all background hanging drops");
+        assert!(fg_drops > 0, "maximized C's own exposed glass should still collect raindrops");
     }
 }
