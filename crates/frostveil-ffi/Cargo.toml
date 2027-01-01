@@ -1,0 +1,13 @@
+[package]
+name = "frostveil-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "C-ABI static library bridge exposing frostveil-core to Swift/Metal and native shells."
+
+[lib]
+name = "frostveil_ffi"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+frostveil-core = { path = "../frostveil-core" }

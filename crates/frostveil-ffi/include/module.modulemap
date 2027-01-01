@@ -1,0 +1,4 @@
+module CFrostveil {
+    header "frostveil.h"
+    export *
+}

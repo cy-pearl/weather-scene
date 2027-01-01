@@ -1,0 +1,2540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Frostveil · 4-Tier Snow &amp; Photoreal Window-Cling Rain</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .desktop-stage {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .mac-window {
+      box-shadow: 0 18px 42px rgba(5, 10, 24, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.13);
+    }
+    .mac-dock {
+      box-shadow: 0 12px 32px rgba(5, 10, 24, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .menu-popover {
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.15);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-5xl mx-auto space-y-4">
+    <!-- Top Header: Mode Switcher + 4-Tier Meteorological Presets -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="header-icon" class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">🌧</span>
+            <h1 class="text-base font-semibold tracking-tight">Frostveil · 四档气象分级 &amp; 光学雨滴挂壁原型</h1>
+          </div>
+          <p id="header-hint" class="text-xs text-[var(--muted-foreground)]">
+            已重做真实玻璃光学折射（暗顶透明透镜 + 底部焦散弧光 + 连续湿润毛细水痕轨道），支持小/中/大/暴四档气象切换
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div class="inline-flex rounded-lg p-0.5 bg-[var(--content)] border border-[var(--border)] text-xs">
+            <button id="mode-rain-btn" type="button" class="px-2.5 py-1 rounded-md font-medium transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">
+              🌧 雨滴挂壁
+            </button>
+            <button id="mode-snow-btn" type="button" class="px-2.5 py-1 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+              ❄ 落雪积雪
+            </button>
+          </div>
+          <button id="btn-seed-effect" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+            凝结水雾
+          </button>
+          <button id="btn-screenshot" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+            模拟截屏
+          </button>
+          <button id="btn-reset-windows" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+            恢复窗口
+          </button>
+        </div>
+      </div>
+
+      <!-- 4-Tier Intensity Preset Bar + Free Wind Direction Controls -->
+      <div class="pt-2.5 border-t border-[var(--border)] space-y-2 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[var(--muted-foreground)] mr-1">降水程度：</span>
+            <div id="preset-bar" class="inline-flex rounded-lg p-0.5 bg-[var(--content)] border border-[var(--border)]">
+              <button data-preset="light" type="button" class="preset-btn px-3 py-1 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)]">小雨</button>
+              <button data-preset="moderate" type="button" class="preset-btn px-3 py-1 rounded-md font-medium transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">中雨</button>
+              <button data-preset="heavy" type="button" class="preset-btn px-3 py-1 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)]">大雨</button>
+              <button data-preset="storm" type="button" class="preset-btn px-3 py-1 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)]">暴雨</button>
+            </div>
+          </div>
+          <span id="preset-desc" class="text-[var(--muted-foreground)]">
+            中雨：自然节奏雨丝、窗面细密凝结水珠与缓慢汇流滑痕
+          </span>
+        </div>
+
+        <!-- Free Wind Direction & Live Vector Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-2 border-t border-[var(--border)]/60">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[var(--muted-foreground)] mr-1">风向控制：</span>
+            <div id="wind-mode-bar" class="inline-flex rounded-lg p-0.5 bg-[var(--content)] border border-[var(--border)]">
+              <button data-wind-mode="left" type="button" class="wind-mode-btn px-2.5 py-1 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)]">← 左吹</button>
+              <button data-wind-mode="calm" type="button" class="wind-mode-btn px-2.5 py-1 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)]">↓ 无风</button>
+              <button data-wind-mode="right" type="button" class="wind-mode-btn px-2.5 py-1 rounded-md font-medium transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">→ 右吹</button>
+              <button data-wind-mode="random" type="button" class="wind-mode-btn px-2.5 py-1 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)]">⟳ 随机</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 flex-1 min-w-[220px] max-w-md">
+            <span class="text-[var(--muted-foreground)] shrink-0">← 左</span>
+            <input id="quick-wind-slider" type="range" min="-100" max="100" value="20" class="w-full accent-[var(--primary)] cursor-pointer" aria-label="自由调节风向与风力" />
+            <span class="text-[var(--muted-foreground)] shrink-0">右 →</span>
+            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[var(--content)] border border-[var(--border)] font-mono tabular-nums shrink-0 min-w-[84px] justify-center">
+              <svg id="wind-arrow-svg" class="w-3.5 h-3.5 text-[var(--primary)] transition-transform duration-100" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 2.5V13.5M8 13.5L4.5 9.8M8 13.5L11.5 9.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span id="quick-wind-readout">+20%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Simulated macOS Desktop Stage -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2 sm:p-3 space-y-2.5">
+      <div id="stage" class="desktop-stage relative w-full h-[515px] sm:h-[575px] rounded-lg overflow-hidden border border-[var(--border)] transition-all duration-700" style="background: linear-gradient(162deg, #08111e 0%, #102338 42%, #1a3550 78%, #0b1626 100%);">
+        <!-- Atmospheric Wallpaper Layer -->
+        <svg class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none" viewBox="0 0 1000 575" aria-hidden="true">
+          <defs>
+            <radialGradient id="ambientGlow" cx="73%" cy="22%" r="36%">
+              <stop offset="0%" stop-color="#a2d2ff" stop-opacity="0.20" />
+              <stop offset="55%" stop-color="#5d95c8" stop-opacity="0.07" />
+              <stop offset="100%" stop-color="#08111e" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="mtnFar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#203c5a" stop-opacity="0.72" />
+              <stop offset="100%" stop-color="#0d1b2d" stop-opacity="0.95" />
+            </linearGradient>
+            <linearGradient id="mtnNear" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#13263d" stop-opacity="0.92" />
+              <stop offset="100%" stop-color="#08111f" stop-opacity="0.99" />
+            </linearGradient>
+          </defs>
+          <rect width="1000" height="575" fill="url(#ambientGlow)" />
+          <circle cx="742" cy="116" r="24" fill="#d9eeff" fill-opacity="0.15" />
+          <path d="M0,424 L145,294 L270,368 L440,236 L620,360 L790,258 L1000,378 L1000,575 L0,575 Z" fill="url(#mtnFar)" />
+          <path d="M0,478 L195,364 L345,446 L540,330 L725,438 L890,350 L1000,420 L1000,575 L0,575 Z" fill="url(#mtnNear)" />
+        </svg>
+
+        <!-- Simulated macOS Menu Bar -->
+        <div id="menubar" class="absolute top-0 inset-x-0 h-7 px-3 flex items-center justify-between text-xs text-white/90 z-30" style="background: rgba(9, 16, 28, 0.60); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,0.1);">
+          <div class="flex items-center gap-3 font-medium">
+            <span></span>
+            <span class="font-semibold">Finder</span>
+            <span class="hidden sm:inline text-white/70">文件</span>
+            <span class="hidden sm:inline text-white/70">编辑</span>
+            <span class="hidden sm:inline text-white/70">窗口</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span id="badge-screenshot-mode" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 text-white/85">
+              截图隐藏: 开启
+            </span>
+            <button id="menubar-app-btn" type="button" title="打开 Frostveil 菜单栏控制" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 transition font-medium cursor-pointer">
+              <span id="menubar-icon">🌧</span>
+              <span id="menubar-label">中雨</span>
+            </button>
+            <span id="clock-text" class="font-mono tabular-nums text-white/80">19:30</span>
+          </div>
+        </div>
+
+        <!-- Menu Bar Popover -->
+        <div id="menu-popover" class="menu-popover hidden absolute top-9 right-2.5 w-64 rounded-xl p-3 text-xs text-white z-40 space-y-2.5" style="background: rgba(13, 22, 36, 0.93); backdrop-filter: blur(20px);">
+          <div class="flex items-center justify-between pb-1.5 border-b border-white/10">
+            <span id="menu-title" class="font-semibold">🌧 Frostveil · 雨滴挂壁</span>
+            <button id="btn-close-menu" type="button" class="text-white/60 hover:text-white px-1 cursor-pointer">✕</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="menu-mode-rain" type="button" class="py-1.5 rounded-lg font-medium border border-sky-300/60 bg-sky-400/25 text-white cursor-pointer">🌧 雨滴挂壁</button>
+            <button id="menu-mode-snow" type="button" class="py-1.5 rounded-lg font-medium border border-white/10 bg-white/5 text-white/75 hover:bg-white/15 cursor-pointer">❄ 落雪积雪</button>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-white/65 font-medium">气象分级</div>
+            <div class="grid grid-cols-4 gap-1">
+              <button data-menu-preset="light" type="button" class="menu-preset-btn py-1 rounded-md border border-white/10 bg-white/5 text-white/75 hover:bg-white/15 cursor-pointer">小雨</button>
+              <button data-menu-preset="moderate" type="button" class="menu-preset-btn py-1 rounded-md border border-sky-300/60 bg-sky-400/25 text-white font-medium cursor-pointer">中雨</button>
+              <button data-menu-preset="heavy" type="button" class="menu-preset-btn py-1 rounded-md border border-white/10 bg-white/5 text-white/75 hover:bg-white/15 cursor-pointer">大雨</button>
+              <button data-menu-preset="storm" type="button" class="menu-preset-btn py-1 rounded-md border border-white/10 bg-white/5 text-white/75 hover:bg-white/15 cursor-pointer">暴雨</button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-white/65 font-medium">风向模式</div>
+            <div class="grid grid-cols-4 gap-1">
+              <button data-menu-wind="left" type="button" class="menu-wind-btn py-1 rounded-md border border-white/10 bg-white/5 text-white/75 hover:bg-white/15 cursor-pointer">←左</button>
+              <button data-menu-wind="calm" type="button" class="menu-wind-btn py-1 rounded-md border border-white/10 bg-white/5 text-white/75 hover:bg-white/15 cursor-pointer">↓无</button>
+              <button data-menu-wind="right" type="button" class="menu-wind-btn py-1 rounded-md border border-sky-300/60 bg-sky-400/25 text-white font-medium cursor-pointer">→右</button>
+              <button data-menu-wind="random" type="button" class="menu-wind-btn py-1 rounded-md border border-white/10 bg-white/5 text-white/75 hover:bg-white/15 cursor-pointer">⟳随</button>
+            </div>
+          </div>
+
+          <div class="space-y-1 pt-1 border-t border-white/10">
+            <div class="flex justify-between text-white/80">
+              <span>微调强度 (Intensity)</span>
+              <span id="val-intensity" class="font-mono tabular-nums">52%</span>
+            </div>
+            <input id="ctrl-intensity" type="range" min="0" max="100" value="52" class="w-full accent-sky-300 cursor-pointer" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-white/80">
+              <span>自由风向 (左 ← 0 → 右)</span>
+              <span id="val-wind" class="font-mono tabular-nums">+20%</span>
+            </div>
+            <input id="ctrl-wind" type="range" min="-100" max="100" value="20" class="w-full accent-sky-300 cursor-pointer" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-white/80">
+              <span>不透明度 (Opacity)</span>
+              <span id="val-opacity" class="font-mono tabular-nums">100%</span>
+            </div>
+            <input id="ctrl-opacity" type="range" min="25" max="100" value="100" class="w-full accent-sky-300 cursor-pointer" />
+          </div>
+
+          <div class="pt-1.5 border-t border-white/10 space-y-1.5">
+            <div class="text-white/60 font-medium">作用表面 (Surfaces)</div>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>窗口玻璃 / 顶边 (Windows)</span>
+              <input id="ctrl-acc-win" type="checkbox" checked class="accent-sky-300 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>程序坞 (Dock)</span>
+              <input id="ctrl-acc-dock" type="checkbox" checked class="accent-sky-300 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>屏幕底部 (Ground)</span>
+              <input id="ctrl-acc-ground" type="checkbox" checked class="accent-sky-300 cursor-pointer" />
+            </label>
+          </div>
+
+          <div class="pt-1.5 border-t border-white/10 space-y-1.5">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>缓慢蒸发 / 融化 (Melt)</span>
+              <input id="ctrl-melt" type="checkbox" checked class="accent-sky-300 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>截图中显示 (Show in Screenshots)</span>
+              <input id="ctrl-screenshots" type="checkbox" class="accent-sky-300 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>暂停模拟 (Pause)</span>
+              <input id="ctrl-pause" type="checkbox" class="accent-sky-300 cursor-pointer" />
+            </label>
+          </div>
+
+          <div class="pt-2 border-t border-white/10 flex gap-2">
+            <button id="btn-clear-effect" type="button" class="flex-1 py-1.5 rounded-lg bg-white/12 hover:bg-white/20 transition font-medium cursor-pointer">
+              擦净窗口水珠
+            </button>
+          </div>
+        </div>
+
+        <!-- Simulated macOS Windows -->
+        <div id="windows-layer" class="absolute inset-0 z-10 pointer-events-none"></div>
+
+        <!-- Simulated macOS Dock -->
+        <div id="dock" class="mac-dock absolute bottom-3 left-1/2 -translate-x-1/2 h-12 px-3 rounded-2xl flex items-center gap-2.5 z-20" style="background: rgba(255, 255, 255, 0.13); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.20);">
+          <button data-restore="1" type="button" title="打开 / 置顶 笔记窗口" class="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-semibold text-amber-950 bg-amber-300/95 hover:scale-110 transition cursor-pointer">📝</button>
+          <button data-restore="2" type="button" title="打开 / 置顶 终端窗口" class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-mono font-bold text-emerald-300 bg-slate-900/95 border border-white/20 hover:scale-110 transition cursor-pointer">&gt;_</button>
+          <button data-restore="3" type="button" title="打开 / 置顶 音乐窗口" class="w-8 h-8 rounded-lg flex items-center justify-center text-sm text-white bg-rose-500/90 hover:scale-110 transition cursor-pointer">♫</button>
+          <div class="w-px h-6 bg-white/20"></div>
+          <button id="dock-menu-btn" type="button" title="Frostveil 设置" class="w-8 h-8 rounded-lg flex items-center justify-center text-sm text-sky-950 bg-sky-200/95 hover:scale-110 transition cursor-pointer">🌧</button>
+        </div>
+
+        <!-- Click-through Transparent Weather Overlay Canvas -->
+        <canvas id="weather-canvas" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 25;"></canvas>
+      </div>
+
+      <!-- Bottom Live Telemetry Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-3 px-1 pt-0.5 text-xs">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--muted-foreground)] font-mono tabular-nums">
+          <span>FPS: <strong id="stat-fps" class="text-[var(--foreground)]">60</strong></span>
+          <span><span id="lbl-stat-1">雨丝</span>: <strong id="stat-1" class="text-[var(--foreground)]">0</strong></span>
+          <span><span id="lbl-stat-2">玻璃水珠</span>: <strong id="stat-2" class="text-[var(--foreground)]">0</strong></span>
+          <span><span id="lbl-stat-3">湿痕段</span>: <strong id="stat-3" class="text-[var(--foreground)]">0</strong></span>
+          <span><span id="lbl-stat-4">窗沿悬滴</span>: <strong id="stat-4" class="text-[var(--foreground)]">0</strong></span>
+        </div>
+        <div id="footer-tip" class="text-[var(--muted-foreground)]">
+          对比试试「小雨 → 暴雨」或切到「暴雪」· 鼠标划过窗口可抹水擦痕
+        </div>
+      </div>
+    </section>
+
+    <!-- Screenshot Verification Panel -->
+    <section id="screenshot-panel" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="space-y-0.5">
+          <h2 class="text-sm font-semibold flex flex-wrap items-center gap-2">
+            <span>截屏结果对比（模拟 macOS <code class="px-1 py-0.5 rounded bg-[var(--content)] text-[var(--code-foreground)]">NSWindow.sharingType</code>）</span>
+            <span id="shot-badge" class="px-2 py-0.5 rounded-full text-xs font-medium"></span>
+          </h2>
+          <p id="shot-desc" class="text-xs text-[var(--muted-foreground)]"></p>
+        </div>
+        <button id="btn-close-shot" type="button" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--content)] hover:opacity-85 cursor-pointer">
+          关闭预览
+        </button>
+      </div>
+      <div class="rounded-lg overflow-hidden border border-[var(--border)]">
+        <canvas id="shot-canvas" class="w-full h-auto block"></canvas>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. Calibrated 4-Tier Meteorological Presets (mirrors frostveil-core)
+      // =========================================================================
+      const GROUND_ID = 0;
+      const DOCK_ID = 9001;
+
+      const PRESETS = {
+        light: {
+          intensity: 0.22,
+          windMag: 0.06,
+          stormFactor: 0.0,
+          maxFlakes: 200,
+          maxSpray: 260,
+          maxWindowDrift: 14,
+          maxGroundDrift: 24,
+          rainLabel: '小雨',
+          snowLabel: '小雪',
+          rainDesc: '小雨：稀疏微细雨丝、轻柔凝结微雾，偶有水珠缓缓滑下',
+          snowDesc: '小雪：零星轻盈细雪，微风拂动，窗顶缓慢结出薄霜',
+        },
+        moderate: {
+          intensity: 0.52,
+          windMag: 0.14,
+          stormFactor: 0.18,
+          maxFlakes: 420,
+          maxSpray: 420,
+          maxWindowDrift: 22,
+          maxGroundDrift: 36,
+          rainLabel: '中雨',
+          snowLabel: '中雪',
+          rainDesc: '中雨：自然节奏雨丝、窗面细密凝结水珠与缓慢汇流滑痕',
+          snowDesc: '中雪：经典舒缓飘雪，窗顶与程序坞形成圆润自然雪坡',
+        },
+        heavy: {
+          intensity: 0.80,
+          windMag: 0.36,
+          stormFactor: 0.55,
+          maxFlakes: 680,
+          maxSpray: 540,
+          maxWindowDrift: 28,
+          maxGroundDrift: 46,
+          rainLabel: '大雨',
+          snowLabel: '大雪',
+          rainDesc: '大雨：密集斜向雨帘、窗面频繁汇流冲刷出湿痕，窗沿滴落加快',
+          snowDesc: '大雪：大朵鹅毛雪随阵风倾斜飘落，窗口快速积厚',
+        },
+        storm: {
+          intensity: 1.0,
+          windMag: 0.72,
+          stormFactor: 1.0,
+          maxFlakes: 1020,
+          maxSpray: 680,
+          maxWindowDrift: 34,
+          maxGroundDrift: 56,
+          rainLabel: '暴雨',
+          snowLabel: '暴雪',
+          rainDesc: '暴雨：狂风骤雨高速斜扫，窗面水痕纵横奔流、水花四溅',
+          snowDesc: '暴雪：强阵风呼啸席卷、漫天风雪急促堆积，氛围拉满',
+        },
+      };
+
+      const config = {
+        mode: 'rain',
+        preset: 'moderate',
+        windMode: 'right', // 'calm' | 'left' | 'right' | 'random' | 'custom'
+        intensity: 0.52,
+        wind: 0.20,
+        stormFactor: 0.18,
+        opacity: 1.0,
+        meltEnabled: true,
+        meltRate: 0.22,
+        accumulateGround: true,
+        accumulateDock: true,
+        accumulateWindows: true,
+        showInScreenshots: false,
+        paused: false,
+        maxWindowDrift: 22,
+        maxGroundDrift: 36,
+        cellWidth: 3.0,
+        maxFlakes: 420,
+        maxSpray: 420,
+        baseMaxStreaks: 260,
+        maxGlassDrops: 540,
+        maxWetTracks: 640,
+        maxHangingDrops: 105,
+        maxRainSplashes: 340,
+      };
+
+      // =========================================================================
+      // 2. Snow Heightfield Drift
+      // =========================================================================
+      class SurfaceDrift {
+        constructor(id, kind, rect, cornerRadius, cellWidth) {
+          this.id = id;
+          this.kind = kind;
+          this.rect = { ...rect };
+          this.cornerRadius = cornerRadius;
+          this.cellWidth = cellWidth;
+          const cols = Math.max(1, Math.ceil(rect.width / cellWidth));
+          this.heights = new Float32Array(cols);
+          this.occluded = new Uint8Array(cols);
+          this.vx = 0;
+          this.vy = 0;
+          this.prevVx = 0;
+        }
+
+        syncRect(newRect, cornerRadius, dt, sprayOut) {
+          const invDt = dt > 1e-4 ? 1 / dt : 0;
+          const dx = newRect.x - this.rect.x;
+          const dy = newRect.y - this.rect.y;
+          const newVx = dx * invDt;
+          const newVy = dy * invDt;
+          const accelX = Math.abs(newVx - this.prevVx) * invDt;
+          this.prevVx = this.vx;
+          this.vx = newVx;
+          this.vy = newVy;
+          this.cornerRadius = cornerRadius;
+
+          const newCols = Math.max(1, Math.ceil(newRect.width / this.cellWidth));
+          if (newCols !== this.heights.length) {
+            const resized = new Float32Array(newCols);
+            const oldLen = this.heights.length;
+            for (let i = 0; i < newCols; i++) {
+              resized[i] = this.heights[Math.min(oldLen - 1, Math.floor((i * oldLen) / newCols))];
+            }
+            this.heights = resized;
+            this.occluded = new Uint8Array(newCols);
+          }
+
+          const horizSpeed = Math.abs(newVx);
+          const downSpeed = Math.max(0, newVy);
+          const shakeFactor = Math.min(1, accelX / 2200);
+          const speedFactor = Math.min(1, Math.max(0, (horizSpeed - 95) / 420));
+          const dropFactor = Math.min(1, Math.max(0, (downSpeed - 120) / 360));
+          const shedIntensity = Math.min(1, speedFactor * 0.65 + shakeFactor * 0.85 + dropFactor * 0.9);
+
+          if (shedIntensity > 0.04) {
+            const shedFrac = Math.min(0.7, shedIntensity * dt * 6.5);
+            const n = this.heights.length;
+            if (horizSpeed > 85 && n > 2) {
+              const shiftDir = newVx > 0 ? -1 : 1;
+              const slideRatio = Math.min(0.35, speedFactor * dt * 5.0);
+              const snap = new Float32Array(this.heights);
+              for (let i = 0; i < n; i++) {
+                const h = snap[i];
+                if (h <= 0.05) continue;
+                const moved = h * slideRatio;
+                this.heights[i] -= moved;
+                const target = i + shiftDir;
+                if (target >= 0 && target < n) {
+                  this.heights[target] += moved * 0.82;
+                } else if (sprayOut.length < config.maxSpray) {
+                  sprayOut.push({
+                    x: shiftDir < 0 ? newRect.x : newRect.x + newRect.width,
+                    y: newRect.y - h * 0.5,
+                    vx: -newVx * 0.28 + (Math.random() - 0.5) * 60,
+                    vy: -15 + Math.random() * 40,
+                    radius: 1.6 + Math.random() * 1.6,
+                    life: 0,
+                    maxLife: 0.7 + Math.random() * 0.8,
+                    opacity: 0.92,
+                  });
+                }
+              }
+            }
+            for (let i = 0; i < n; i++) {
+              const h = this.heights[i];
+              if (h <= 0.2) continue;
+              const removed = h * shedFrac;
+              this.heights[i] = Math.max(0, h - removed);
+              if (removed > 0.12 && sprayOut.length < config.maxSpray && Math.random() < 0.45) {
+                sprayOut.push({
+                  x: newRect.x + (i + 0.5) * this.cellWidth,
+                  y: newRect.y - this.heights[i] - Math.random() * 3,
+                  vx: -newVx * 0.32 + (Math.random() - 0.5) * 96,
+                  vy: -downSpeed * 0.15 - 15 - Math.random() * 55,
+                  radius: Math.min(3.6, Math.max(1.3, 1.4 + Math.min(3, removed) * 0.55)),
+                  life: 0,
+                  maxLife: 0.55 + Math.random() * 0.8,
+                  opacity: 0.92,
+                });
+              }
+            }
+          }
+          this.rect = { ...newRect };
+        }
+
+        applyOcclusion(frontRects) {
+          const probeY = this.rect.y + 1.0;
+          for (let i = 0; i < this.occluded.length; i++) {
+            const cx = this.rect.x + (i + 0.5) * this.cellWidth;
+            let occ = 0;
+            for (let j = 0; j < frontRects.length; j++) {
+              const r = frontRects[j];
+              if (cx >= r.x && cx <= r.x + r.width && probeY >= r.y && probeY <= r.y + r.height) {
+                occ = 1;
+                break;
+              }
+            }
+            this.occluded[i] = occ;
+          }
+        }
+
+        maxHeightAt(idx, maxH) {
+          if (this.kind === 'ground') return maxH;
+          const localX = (idx + 0.5) * this.cellWidth;
+          const dist = Math.min(localX, Math.max(0, this.rect.width - localX));
+          const taper = Math.max(8, this.cornerRadius * 1.5);
+          if (dist >= taper) return maxH;
+          const t = Math.max(0, Math.min(1, dist / taper));
+          return maxH * (0.1 + 0.9 * (t * t * (3 - 2 * t)));
+        }
+
+        landingYAt(worldX) {
+          if (worldX < this.rect.x || worldX > this.rect.x + this.rect.width) return null;
+          const idx = Math.min(this.heights.length - 1, Math.floor((worldX - this.rect.x) / this.cellWidth));
+          if (this.occluded[idx]) return null;
+          return this.rect.y - this.heights[idx];
+        }
+
+        depositAt(worldX, amount, maxH) {
+          if (worldX < this.rect.x || worldX > this.rect.x + this.rect.width) return false;
+          const center = Math.min(this.heights.length - 1, Math.floor((worldX - this.rect.x) / this.cellWidth));
+          if (this.occluded[center]) return false;
+          for (const [off, w] of [[-1, 0.24], [0, 0.52], [1, 0.24]]) {
+            const idx = center + off;
+            if (idx >= 0 && idx < this.heights.length && !this.occluded[idx]) {
+              this.heights[idx] = Math.min(this.maxHeightAt(idx, maxH), this.heights[idx] + amount * w);
+            }
+          }
+          return true;
+        }
+
+        slump(maxH, passes = 2) {
+          const n = this.heights.length;
+          if (n < 2) return;
+          const maxSlope = this.cellWidth * 0.65;
+          for (let p = 0; p < passes; p++) {
+            for (let i = 0; i < n - 1; i++) {
+              const diff = this.heights[i] - this.heights[i + 1];
+              if (Math.abs(diff) > maxSlope) {
+                const transfer = (Math.abs(diff) - maxSlope) * 0.38;
+                if (diff > 0) { this.heights[i] -= transfer; this.heights[i + 1] += transfer; }
+                else { this.heights[i] += transfer; this.heights[i + 1] -= transfer; }
+              }
+            }
+            for (let i = 0; i < n; i++) {
+              const cap = this.maxHeightAt(i, maxH);
+              if (this.heights[i] > cap) this.heights[i] = cap;
+              if (this.heights[i] < 0.01) this.heights[i] = 0;
+            }
+          }
+        }
+
+        melt(rate, dt) {
+          const delta = rate * dt;
+          for (let i = 0; i < this.heights.length; i++) {
+            if (this.heights[i] > 0) this.heights[i] = Math.max(0, this.heights[i] - delta);
+          }
+        }
+
+        sweepCursor(cx, cy, cvx, cvy, radius, sprayOut) {
+          const speed = Math.hypot(cvx, cvy);
+          if (speed < 18) return;
+          if (cy > this.rect.y + radius || cy < this.rect.y - 60 - radius) return;
+          if (cx < this.rect.x - radius || cx > this.rect.x + this.rect.width + radius) return;
+          const startCol = Math.max(0, Math.floor((cx - radius - this.rect.x) / this.cellWidth));
+          const endCol = Math.min(this.heights.length - 1, Math.ceil((cx + radius - this.rect.x) / this.cellWidth));
+          const pushDir = cvx >= 0 ? 1 : -1;
+          const strength = Math.min(1, Math.max(0.2, speed / 420));
+          for (let i = startCol; i <= endCol; i++) {
+            if (this.occluded[i] || this.heights[i] <= 0.25) continue;
+            const colX = this.rect.x + (i + 0.5) * this.cellWidth;
+            const topY = this.rect.y - this.heights[i];
+            const closestY = Math.max(topY, Math.min(this.rect.y, cy));
+            const dist = Math.hypot(colX - cx, closestY - cy);
+            if (dist > radius) continue;
+            const falloff = 1 - dist / radius;
+            const carve = Math.min(this.heights[i], this.heights[i] * (0.3 + 0.55 * strength) * falloff);
+            this.heights[i] -= carve;
+            const ahead = i + pushDir * 2;
+            if (ahead >= 0 && ahead < this.heights.length && !this.occluded[ahead]) {
+              this.heights[ahead] += carve * 0.22;
+            }
+            if (carve > 0.3 && sprayOut.length < config.maxSpray) {
+              sprayOut.push({
+                x: colX,
+                y: topY + Math.random() * Math.min(6, carve),
+                vx: cvx * 0.36 + (Math.random() - 0.5) * 110,
+                vy: Math.min(-20, cvy * 0.25) - (35 + Math.random() * 80) * strength,
+                radius: Math.min(3.8, Math.max(1.4, 1.5 + carve * 0.22)),
+                life: 0,
+                maxLife: 0.45 + Math.random() * 0.7,
+                opacity: 0.95,
+              });
+            }
+          }
+        }
+
+        extractFallingChunks() {
+          const out = [];
+          for (let i = 0; i < this.heights.length; i += 5) {
+            const end = Math.min(this.heights.length, i + 5);
+            let sum = 0, count = 0;
+            for (let j = i; j < end; j++) {
+              if (this.heights[j] > 0.35 && !this.occluded[j]) { sum += this.heights[j]; count++; }
+            }
+            if (count > 0) {
+              const avgH = sum / count;
+              out.push({
+                x: this.rect.x + ((i + end) * 0.5) * this.cellWidth,
+                y: this.rect.y - avgH * 0.5,
+                vx: this.vx * 0.15 + (Math.random() - 0.5) * 44,
+                vy: 12 + Math.random() * 35,
+                width: Math.max(4, count * this.cellWidth),
+                height: Math.max(3, avgH),
+                mass: sum,
+                originId: this.id,
+              });
+            }
+          }
+          return out;
+        }
+
+        totalSnow() {
+          let sum = 0;
+          for (let i = 0; i < this.heights.length; i++) sum += this.heights[i];
+          return sum;
+        }
+
+        seedSnow(thickness) {
+          const maxH = this.kind === 'ground' ? config.maxGroundDrift : config.maxWindowDrift;
+          for (let i = 0; i < this.heights.length; i++) {
+            if (this.occluded[i]) continue;
+            const wave = 0.78 + 0.22 * Math.sin(i * 0.14) + 0.12 * Math.cos(i * 0.31);
+            this.heights[i] = Math.min(this.maxHeightAt(i, maxH), thickness * wave);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 3. Simulated macOS Desktop Windows
+      // =========================================================================
+      const stage = document.getElementById('stage');
+      const windowsLayer = document.getElementById('windows-layer');
+      const dockEl = document.getElementById('dock');
+      const canvas = document.getElementById('weather-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const defaultWindows = () => {
+        const w = stage.clientWidth || 920;
+        const compact = w < 640;
+        return [
+          {
+            id: 1,
+            title: '雨夜随笔 · Notes',
+            subtitle: '仔细观察窗面水珠的暗顶折射、底边亮弧与连续湿痕',
+            lines: [
+              '• 真实清澈水珠并非发白泡泡：顶部折射暗部，底部聚焦焦散亮弧',
+              '• 水珠滑过会擦出连续湿润毛细水痕，后续水珠顺湿痕加速滑落',
+              '• 窗面呈幂律微雾分布，大水珠滑落时沿途吞并小微雾清出水道',
+              '• 上方四档按钮可随时切换：小雨 / 中雨 / 大雨 / 暴雨（或雪）',
+            ],
+            bg: 'rgba(18, 29, 44, 0.85)',
+            x: compact ? 18 : Math.round(w * 0.065),
+            y: compact ? 84 : 102,
+            width: compact ? Math.min(w - 36, 300) : 372,
+            height: 218,
+            visible: true,
+            zIndex: 12,
+          },
+          {
+            id: 2,
+            title: 'cargo test — frostveil-core',
+            subtitle: '4-Tier Presets & Optical Glass Rain (14/14 Passed)',
+            lines: [
+              '$ cargo test --workspace',
+              'test intensity_presets_scale_snow_and_rain ... ok',
+              'test running_glass_drops_leave_wet_tracks ... ok',
+              'test rain_respects_window_z_occlusion ... ok',
+              'test ffi_roundtrip_step_and_read_buffers ... ok',
+            ],
+            bg: 'rgba(12, 20, 32, 0.90)',
+            x: compact ? 34 : Math.round(w * 0.47),
+            y: compact ? 228 : 184,
+            width: compact ? Math.min(w - 52, 315) : 376,
+            height: 214,
+            visible: true,
+            zIndex: 11,
+          },
+          {
+            id: 3,
+            title: 'Window · 城市夜景',
+            subtitle: 'Reflective Dark Glass Surface',
+            lines: [
+              '· 窗沿细小悬滴蓄满重力后自然滴落',
+              '· 晃动窗口甩飞水珠，点击红灯关窗水珠脱离下坠',
+              '· 支持截图自动隐藏（NSWindow.sharingType = .none）',
+            ],
+            bg: 'rgba(30, 24, 42, 0.84)',
+            x: compact ? 24 : Math.round(w * 0.25),
+            y: compact ? 140 : 282,
+            width: compact ? Math.min(w - 48, 290) : 316,
+            height: 158,
+            visible: false,
+            zIndex: 10,
+          },
+        ];
+      };
+
+      let appWindows = defaultWindows();
+      let topZ = 15;
+      let dragState = null;
+
+      function renderWindowDOM() {
+        windowsLayer.innerHTML = '';
+        for (const win of appWindows) {
+          if (!win.visible) continue;
+          const el = document.createElement('div');
+          el.className = 'mac-window absolute rounded-xl overflow-hidden pointer-events-auto flex flex-col';
+          el.dataset.winId = String(win.id);
+          el.style.left = `${win.x}px`;
+          el.style.top = `${win.y}px`;
+          el.style.width = `${win.width}px`;
+          el.style.height = `${win.height}px`;
+          el.style.zIndex = String(win.zIndex);
+          el.style.background = win.bg;
+          el.style.backdropFilter = 'blur(18px)';
+
+          const titlebar = document.createElement('div');
+          titlebar.className = 'h-8 px-3 flex items-center justify-between cursor-grab active:cursor-grabbing border-b border-white/10 shrink-0';
+          titlebar.style.background = 'rgba(255,255,255,0.05)';
+
+          const lights = document.createElement('div');
+          lights.className = 'flex items-center gap-1.5';
+          const btnClose = document.createElement('button');
+          btnClose.type = 'button';
+          btnClose.title = '关闭窗口';
+          btnClose.className = 'w-3 h-3 rounded-full bg-[#ff5f57] hover:brightness-110 cursor-pointer';
+          btnClose.addEventListener('pointerdown', (e) => e.stopPropagation());
+          btnClose.addEventListener('click', (e) => { e.stopPropagation(); win.visible = false; renderWindowDOM(); });
+
+          const btnMin = document.createElement('button');
+          btnMin.type = 'button';
+          btnMin.title = '最小化窗口';
+          btnMin.className = 'w-3 h-3 rounded-full bg-[#febc2e] hover:brightness-110 cursor-pointer';
+          btnMin.addEventListener('pointerdown', (e) => e.stopPropagation());
+          btnMin.addEventListener('click', (e) => { e.stopPropagation(); win.visible = false; renderWindowDOM(); });
+
+          const dotGreen = document.createElement('span');
+          dotGreen.className = 'w-3 h-3 rounded-full bg-[#28c840] opacity-80';
+          lights.append(btnClose, btnMin, dotGreen);
+
+          const titleText = document.createElement('span');
+          titleText.className = 'text-xs font-medium text-white/85 truncate mx-2';
+          titleText.textContent = win.title;
+
+          const spacer = document.createElement('span');
+          spacer.className = 'w-8';
+          titlebar.append(lights, titleText, spacer);
+
+          const body = document.createElement('div');
+          body.className = 'p-3.5 text-xs text-white/82 space-y-1.5 overflow-hidden flex-1';
+          const sub = document.createElement('div');
+          sub.className = 'text-white/50 pb-1 border-b border-white/10 truncate';
+          sub.textContent = win.subtitle;
+          body.appendChild(sub);
+
+          for (const line of win.lines) {
+            const p = document.createElement('div');
+            p.className = win.id === 2 ? 'font-mono text-emerald-200/88 leading-relaxed truncate' : 'text-white/82 leading-relaxed';
+            p.textContent = line;
+            body.appendChild(p);
+          }
+
+          el.addEventListener('pointerdown', () => {
+            win.zIndex = ++topZ;
+            el.style.zIndex = String(win.zIndex);
+          });
+
+          titlebar.addEventListener('pointerdown', (e) => {
+            win.zIndex = ++topZ;
+            el.style.zIndex = String(win.zIndex);
+            const rect = stage.getBoundingClientRect();
+            dragState = {
+              win,
+              el,
+              offsetX: e.clientX - rect.left - win.x,
+              offsetY: e.clientY - rect.top - win.y,
+            };
+            titlebar.setPointerCapture(e.pointerId);
+          });
+
+          el.append(titlebar, body);
+          windowsLayer.appendChild(el);
+        }
+      }
+
+      // =========================================================================
+      // 4. Simulation State (Wind + Snow + Photoreal Window-Cling Rain)
+      // =========================================================================
+      let stageW = stage.clientWidth || 920;
+      let stageH = stage.clientHeight || 555;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let windTime = 0;
+      let smoothedWind = config.wind;
+      let smoothedStorm = config.stormFactor;
+      const cursor = { x: 0, y: 0, prevX: 0, prevY: 0, active: false };
+
+      let flakes = [];
+      let spray = [];
+      let chunks = [];
+      let drifts = new Map();
+      let snowSpawnAcc = 0;
+
+      let rainStreaks = [];
+      let glassDrops = [];
+      let wetTracks = [];
+      let hangingDrops = [];
+      let rainSplashes = [];
+      let rainTracked = new Map();
+      let orderedSurfaces = [];
+      let rainSpawnAcc = 0;
+
+      function windVelocityAt(yNorm, depth) {
+        if (config.windMode === 'calm') {
+          const whisper = Math.sin(windTime * 0.45 + yNorm * 1.8) * 4.5;
+          return whisper * (0.5 + 0.5 * depth);
+        }
+        const stormAmp = 1.0 + smoothedStorm * 2.2;
+        const gust = (
+          Math.sin(windTime * 0.43 + yNorm * 2.1) * 13 +
+          Math.cos(windTime * 0.91 - yNorm * 1.3) * 7.0 +
+          Math.sin(windTime * 1.85 + yNorm * 3.4) * (17 * smoothedStorm)
+        ) * stormAmp;
+        const directed = smoothedWind * (210 + 145 * smoothedStorm);
+        return (directed + gust) * (0.55 + 0.55 * depth);
+      }
+
+      function collectSurfacesFrontToBack() {
+        const list = appWindows
+          .filter((w) => w.visible)
+          .sort((a, b) => b.zIndex - a.zIndex)
+          .map((w) => ({
+            id: w.id,
+            kind: 'window',
+            rect: { x: w.x, y: w.y, width: w.width, height: w.height },
+            cornerRadius: 11,
+          }));
+
+        const dockRect = dockEl.getBoundingClientRect();
+        const stageRect = stage.getBoundingClientRect();
+        if (dockRect.width > 10) {
+          list.push({
+            id: DOCK_ID,
+            kind: 'dock',
+            rect: {
+              x: dockRect.left - stageRect.left,
+              y: dockRect.top - stageRect.top,
+              width: dockRect.width,
+              height: dockRect.height,
+            },
+            cornerRadius: 15,
+          });
+        }
+        return list;
+      }
+
+      function isPointOccluded(ownerId, wx, wy) {
+        for (let i = 0; i < orderedSurfaces.length; i++) {
+          const s = orderedSurfaces[i];
+          if (s.id === ownerId) return false;
+          const r = s.rect;
+          if (wx >= r.x && wx <= r.x + r.width && wy >= r.y && wy <= r.y + r.height) return true;
+        }
+        return false;
+      }
+
+      function syncSurfaces(dt) {
+        orderedSurfaces = collectSurfacesFrontToBack();
+
+        // --- Sync Snow Drifts ---
+        const nextDrifts = new Map();
+        const frontRects = [];
+        for (const surf of orderedSurfaces) {
+          const allow =
+            (surf.kind === 'window' && config.accumulateWindows) ||
+            (surf.kind === 'dock' && config.accumulateDock);
+          let drift = drifts.get(surf.id);
+          if (drift) {
+            drifts.delete(surf.id);
+            drift.syncRect(surf.rect, surf.cornerRadius, dt, spray);
+            if (!allow) drift.heights.fill(0);
+          } else {
+            drift = new SurfaceDrift(surf.id, surf.kind, surf.rect, surf.cornerRadius, config.cellWidth);
+          }
+          drift.applyOcclusion(frontRects);
+          frontRects.push(surf.rect);
+          nextDrifts.set(surf.id, drift);
+        }
+        for (const [id, old] of drifts.entries()) {
+          if (id === GROUND_ID) continue;
+          if (config.mode === 'snow' && old.kind === 'window' && old.totalSnow() > 0.5) {
+            chunks.push(...old.extractFallingChunks());
+          }
+        }
+        let ground = drifts.get(GROUND_ID);
+        const groundRect = { x: 0, y: stageH, width: stageW, height: 4 };
+        if (!ground) ground = new SurfaceDrift(GROUND_ID, 'ground', groundRect, 0, config.cellWidth);
+        else ground.syncRect(groundRect, 0, 0, []);
+        if (!config.accumulateGround) ground.heights.fill(0);
+        nextDrifts.set(GROUND_ID, ground);
+        drifts = nextDrifts;
+
+        // --- Sync Rain Surfaces ---
+        const invDt = dt > 1e-4 ? 1 / dt : 0;
+        const nextRainTracked = new Map();
+        const shakeMap = new Map();
+        for (const surf of orderedSurfaces) {
+          const old = rainTracked.get(surf.id);
+          let vx = 0, prevVx = 0;
+          if (old) {
+            rainTracked.delete(surf.id);
+            const nvx = (surf.rect.x - old.rect.x) * invDt;
+            const nvy = (surf.rect.y - old.rect.y) * invDt;
+            const accelX = Math.abs(nvx - old.prevVx) * invDt;
+            const speedF = Math.min(1, Math.max(0, (Math.abs(nvx) - 115) / 400));
+            const shakeF = Math.min(1, accelX / 1900);
+            const dropF = Math.min(1, Math.max(0, (Math.max(0, nvy) - 150) / 360));
+            const intensity = Math.min(1, speedF * 0.65 + shakeF * 0.9 + dropF * 0.8);
+            if (intensity > 0.05) shakeMap.set(surf.id, { vx: nvx, vy: nvy, intensity });
+            vx = nvx;
+            prevVx = old.vx;
+          }
+          nextRainTracked.set(surf.id, { rect: { ...surf.rect }, kind: surf.kind, vx, prevVx });
+        }
+
+        // Release water from closed/minimized windows
+        if (rainTracked.size > 0) {
+          const vanished = new Set(rainTracked.keys());
+          wetTracks = wetTracks.filter((seg) => !vanished.has(seg.surfaceId));
+
+          for (let i = glassDrops.length - 1; i >= 0; i--) {
+            const d = glassDrops[i];
+            if (vanished.has(d.surfaceId)) {
+              glassDrops.splice(i, 1);
+              if (!d.isTrail && d.radius > 1.1 && rainSplashes.length < config.maxRainSplashes) {
+                rainSplashes.push({
+                  x: d.worldX, y: d.worldY,
+                  vx: (Math.random() - 0.5) * 72, vy: 18 + Math.random() * 58,
+                  radius: Math.min(3.1, Math.max(1.1, d.radius)),
+                  life: 0, maxLife: 0.65 + Math.random() * 0.75,
+                  opacity: 0.86, heavyDrip: d.radius > 1.9, originId: d.surfaceId,
+                });
+              }
+            }
+          }
+          for (let i = hangingDrops.length - 1; i >= 0; i--) {
+            const h = hangingDrops[i];
+            if (vanished.has(h.surfaceId)) {
+              hangingDrops.splice(i, 1);
+              if (rainSplashes.length < config.maxRainSplashes) {
+                rainSplashes.push({
+                  x: h.worldX, y: h.worldY,
+                  vx: (Math.random() - 0.5) * 44, vy: 24 + Math.random() * 48,
+                  radius: Math.min(3.0, Math.max(1.3, h.radius)),
+                  life: 0, maxLife: 1.5, opacity: 0.9, heavyDrip: true, originId: h.surfaceId,
+                });
+              }
+            }
+          }
+        }
+
+        // Move wet tracks along with windows
+        for (let i = wetTracks.length - 1; i >= 0; i--) {
+          const seg = wetTracks[i];
+          const ts = nextRainTracked.get(seg.surfaceId);
+          if (!ts) { wetTracks.splice(i, 1); continue; }
+          seg.worldX0 = ts.rect.x + seg.localX0;
+          seg.worldY0 = ts.rect.y + seg.localY0;
+          seg.worldX1 = ts.rect.x + seg.localX1;
+          seg.worldY1 = ts.rect.y + seg.localY1;
+          seg.occluded = isPointOccluded(seg.surfaceId, (seg.worldX0 + seg.worldX1) * 0.5, (seg.worldY0 + seg.worldY1) * 0.5);
+        }
+
+        // Move & shake glass drops
+        for (let i = glassDrops.length - 1; i >= 0; i--) {
+          const d = glassDrops[i];
+          const ts = nextRainTracked.get(d.surfaceId);
+          if (!ts) { glassDrops.splice(i, 1); continue; }
+          const sh = shakeMap.get(d.surfaceId);
+          if (sh) {
+            d.vx -= sh.vx * sh.intensity * 0.24;
+            d.vy += sh.intensity * 105 + Math.max(0, sh.vy) * 0.14;
+            d.stallTimer = 0;
+            const detachProb = sh.intensity * (d.isTrail ? 0.10 : 0.40) * Math.min(1.5, d.radius / 2.2);
+            if (Math.random() < detachProb) {
+              glassDrops.splice(i, 1);
+              if (rainSplashes.length < config.maxRainSplashes) {
+                rainSplashes.push({
+                  x: ts.rect.x + d.localX, y: ts.rect.y + d.localY,
+                  vx: -sh.vx * 0.35 + (Math.random() - 0.5) * 125,
+                  vy: -(12 + Math.random() * 64) + sh.vy * 0.15,
+                  radius: Math.min(3.0, Math.max(1.0, d.radius)),
+                  life: 0, maxLife: 0.45 + Math.random() * 0.65,
+                  opacity: 0.84, heavyDrip: d.radius > 2.0, originId: d.surfaceId,
+                });
+              }
+              continue;
+            }
+          }
+          d.localX = Math.max(2, Math.min(ts.rect.width - 2, d.localX));
+          d.localY = Math.max(0, Math.min(ts.rect.height, d.localY));
+          d.worldX = ts.rect.x + d.localX;
+          d.worldY = ts.rect.y + d.localY;
+          d.occluded = isPointOccluded(d.surfaceId, d.worldX, d.worldY);
+        }
+
+        // Move & shake hanging drops
+        for (let i = hangingDrops.length - 1; i >= 0; i--) {
+          const h = hangingDrops[i];
+          const ts = nextRainTracked.get(h.surfaceId);
+          if (!ts) { hangingDrops.splice(i, 1); continue; }
+          const sh = shakeMap.get(h.surfaceId);
+          if (sh) {
+            if (sh.intensity > 0.22 && Math.random() < sh.intensity * 0.68) {
+              hangingDrops.splice(i, 1);
+              if (rainSplashes.length < config.maxRainSplashes) {
+                rainSplashes.push({
+                  x: ts.rect.x + h.localX, y: ts.rect.y + ts.rect.height,
+                  vx: -sh.vx * 0.3 + (Math.random() - 0.5) * 85,
+                  vy: sh.vy * 0.1 + 18 + Math.random() * 52,
+                  radius: Math.min(3.0, Math.max(1.3, h.radius)),
+                  life: 0, maxLife: 1.4, opacity: 0.88, heavyDrip: true, originId: h.surfaceId,
+                });
+              }
+              continue;
+            }
+            h.swayOffset = Math.max(-3.0, Math.min(3.0, -sh.vx * 0.006));
+          }
+          h.localX = Math.max(8, Math.min(ts.rect.width - 8, h.localX));
+          h.worldX = ts.rect.x + h.localX + h.swayOffset;
+          h.worldY = ts.rect.y + ts.rect.height;
+          h.occluded = isPointOccluded(h.surfaceId, h.worldX, h.worldY + 1);
+        }
+
+        rainTracked = nextRainTracked;
+      }
+
+      // =========================================================================
+      // 5. Realistic Rain & Wet-Track Simulation
+      // =========================================================================
+      function targetStreakCount() {
+        const intensity = Math.max(0, Math.min(1, config.intensity));
+        if (intensity <= 0.001) return 0;
+        const maxCap = Math.floor(config.baseMaxStreaks * (1.0 + smoothedStorm * 1.15));
+        const shaped = Math.pow(intensity, 1.35);
+        return Math.floor(maxCap * (0.08 + 0.92 * shaped));
+      }
+
+      function makeRainStreak(randomY = false) {
+        const depth = 0.35 + Math.random() * 0.65;
+        const speedBoost = 0.84 + smoothedStorm * 0.48;
+        const sideProb = Math.min(0.32, Math.abs(smoothedWind) * 0.34);
+        let x, y;
+        if (!randomY && sideProb > 0.06 && Math.random() < sideProb) {
+          x = smoothedWind > 0 ? (-48 + Math.random() * 44) : (stageW + 4 + Math.random() * 44);
+          y = Math.random() * stageH * 0.85;
+        } else {
+          x = -210 + Math.random() * (stageW + 420);
+          y = randomY ? Math.random() * stageH : -65 + Math.random() * 55;
+        }
+        return {
+          x,
+          y,
+          vx: windVelocityAt(0.1, depth) * 1.45 + (Math.random() - 0.5) * 26,
+          vy: (600 + depth * 410) * speedBoost * (0.9 + Math.random() * 0.22),
+          length: (12 + depth * 20 + smoothedStorm * 12) * (0.85 + Math.random() * 0.35),
+          thickness: 0.65 + depth * 0.72 + smoothedStorm * 0.35,
+          depth,
+          opacity: Math.min(0.82, 0.18 + depth * 0.44 + smoothedStorm * 0.14),
+        };
+      }
+
+      function spawnRainSplash(x, y, count, originId) {
+        for (let k = 0; k < count && rainSplashes.length < config.maxRainSplashes; k++) {
+          rainSplashes.push({
+            x: x + (Math.random() - 0.5) * 6,
+            y: y - 1,
+            vx: (Math.random() - 0.5) * 150,
+            vy: -(45 + Math.random() * 88),
+            radius: 0.8 + Math.random() * 0.85,
+            life: 0,
+            maxLife: 0.15 + Math.random() * 0.19,
+            opacity: 0.74,
+            heavyDrip: false,
+            originId,
+          });
+        }
+      }
+
+      function trySpawnGlassDrop(surf, localX, localY, radius, isTrail) {
+        if (glassDrops.length >= config.maxGlassDrops) {
+          let idx = glassDrops.findIndex((d) => d.isTrail);
+          if (idx < 0) idx = glassDrops.findIndex((d) => d.radius < 1.15);
+          if (idx >= 0) glassDrops.splice(idx, 1);
+          else return;
+        }
+        const lx = Math.max(5, Math.min(surf.rect.width - 5, localX));
+        const ly = Math.max(3, Math.min(surf.rect.height - 3, localY));
+        const wx = surf.rect.x + lx;
+        const wy = surf.rect.y + ly;
+        if (isPointOccluded(surf.id, wx, wy)) return;
+        glassDrops.push({
+          surfaceId: surf.id,
+          localX: lx,
+          localY: ly,
+          worldX: wx,
+          worldY: wy,
+          vx: 0,
+          vy: 0,
+          radius,
+          asymmetry: (Math.random() - 0.5) * 0.48,
+          stickThreshold: 1.95 + Math.random() * 0.80,
+          stallTimer: 0.05 + Math.random() * 0.45,
+          lastTrackX: lx,
+          lastTrackY: ly,
+          beadAccum: 0,
+          wobblePhase: Math.random() * Math.PI * 2,
+          age: 0,
+          isTrail,
+          occluded: false,
+          alpha: isTrail ? 0.58 : 0.90,
+        });
+      }
+
+      function pushWetTrackSegment(surfaceId, rect, lx0, ly0, lx1, ly1, width) {
+        if (wetTracks.length >= config.maxWetTracks) wetTracks.shift();
+        wetTracks.push({
+          surfaceId,
+          localX0: lx0, localY0: ly0,
+          localX1: lx1, localY1: ly1,
+          worldX0: rect.x + lx0, worldY0: rect.y + ly0,
+          worldX1: rect.x + lx1, worldY1: rect.y + ly1,
+          width: Math.min(2.2, Math.max(0.75, width)),
+          age: 0,
+          maxAge: 10.5,
+          alpha: 0.56,
+          occluded: isPointOccluded(surfaceId, rect.x + (lx0 + lx1) * 0.5, rect.y + (ly0 + ly1) * 0.5),
+        });
+      }
+
+      function isOnWetTrack(surfaceId, lx, ly) {
+        for (let i = 0; i < wetTracks.length; i++) {
+          const seg = wetTracks[i];
+          if (seg.surfaceId === surfaceId && Math.abs(seg.localX1 - lx) < 4.5 && Math.abs(seg.localY1 - ly) < 8.5) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function seedWetWindows() {
+        syncSurfaces(1 / 60);
+        for (const surf of orderedSurfaces) {
+          const allow =
+            (surf.kind === 'window' && config.accumulateWindows) ||
+            (surf.kind === 'dock' && config.accumulateDock);
+          if (!allow) continue;
+          const densityBoost = 0.65 + config.intensity * 0.65;
+          const count = Math.min(72, Math.max(16, Math.floor((surf.rect.width * surf.rect.height / 1550) * densityBoost)));
+          for (let k = 0; k < count; k++) {
+            const lx = 8 + Math.random() * Math.max(4, surf.rect.width - 16);
+            // Slightly denser condensation toward upper half of pane
+            const lyFrac = Math.pow(Math.random(), 0.85);
+            const ly = 6 + lyFrac * Math.max(4, surf.rect.height - 14);
+            const roll = Math.random();
+            const r = roll < 0.60 ? 0.65 + Math.random() * 0.72
+                    : roll < 0.88 ? 1.40 + Math.random() * 0.85
+                    : 2.30 + Math.random() * 0.85;
+            trySpawnGlassDrop(surf, lx, ly, r, false);
+          }
+          if (surf.kind === 'window') {
+            const hangCount = Math.min(7, Math.max(2, Math.floor(surf.rect.width / 68)));
+            for (let k = 0; k < hangCount && hangingDrops.length < config.maxHangingDrops; k++) {
+              const lx = 16 + Math.random() * Math.max(8, surf.rect.width - 32);
+              const wx = surf.rect.x + lx;
+              const wy = surf.rect.y + surf.rect.height;
+              if (!isPointOccluded(surf.id, wx, wy + 1)) {
+                hangingDrops.push({
+                  surfaceId: surf.id,
+                  localX: lx,
+                  worldX: wx,
+                  worldY: wy,
+                  radius: 1.45 + Math.random() * 1.15,
+                  stretch: 1.15,
+                  wobblePhase: Math.random() * Math.PI * 2,
+                  swayOffset: 0,
+                  occluded: false,
+                  alpha: 0.90,
+                });
+              }
+            }
+          }
+        }
+      }
+
+      function stepRain(dt, cvx, cvy) {
+        const cursorSpeed = Math.hypot(cvx, cvy);
+        const target = targetStreakCount();
+
+        // 1. Spawn rain streaks
+        if (rainStreaks.length < target && config.intensity > 0.001) {
+          const rate = Math.min(2.4, Math.max(0.6, stageW / 1000)) * (65 + config.intensity * 320 + smoothedStorm * 340);
+          rainSpawnAcc += rate * dt;
+          const n = Math.min(target - rainStreaks.length, Math.floor(rainSpawnAcc));
+          rainSpawnAcc -= n;
+          for (let i = 0; i < n; i++) rainStreaks.push(makeRainStreak(false));
+        }
+
+        // 2. Step streaks & hit surfaces
+        for (let i = rainStreaks.length - 1; i >= 0; i--) {
+          const s = rainStreaks[i];
+          const prevY = s.y;
+          const targetVx = windVelocityAt(Math.max(0, Math.min(1, s.y / stageH)), s.depth) * 1.45;
+          s.vx += (targetVx - s.vx) * Math.min(1, dt * 4);
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+
+          const margin = 225;
+          if (s.x < -margin) s.x += stageW + margin * 2;
+          else if (s.x > stageW + margin) s.x -= stageW + margin * 2;
+
+          let hit = false;
+          for (const surf of orderedSurfaces) {
+            if (surf.kind === 'window' && !config.accumulateWindows) continue;
+            if (surf.kind === 'dock' && !config.accumulateDock) continue;
+            if (s.x < surf.rect.x || s.x > surf.rect.x + surf.rect.width) continue;
+
+            if (prevY <= surf.rect.y + 5 && s.y >= surf.rect.y) {
+              if (!isPointOccluded(surf.id, s.x, surf.rect.y + 1)) {
+                spawnRainSplash(s.x, surf.rect.y, smoothedStorm > 0.5 ? 3 : 2, surf.id);
+                if (s.depth > 0.45 && Math.random() < (0.36 + smoothedStorm * 0.26)) {
+                  const lx = s.x - surf.rect.x;
+                  const ly = 4 + Math.random() * Math.min(46, surf.rect.height * 0.24);
+                  const roll = Math.random();
+                  const r = roll < 0.56 ? 0.65 + Math.random() * 0.7
+                          : roll < 0.86 ? 1.40 + Math.random() * 0.85
+                          : 2.25 + Math.random() * 0.8;
+                  trySpawnGlassDrop(surf, lx, ly, r, false);
+                }
+                hit = true;
+                break;
+              }
+            } else if (
+              surf.kind === 'window' &&
+              s.y > surf.rect.y + 8 &&
+              s.y < surf.rect.y + surf.rect.height - 8 &&
+              s.depth > 0.62 &&
+              Math.random() < dt * (0.95 + config.intensity * 1.45 + smoothedStorm * 1.35) &&
+              !isPointOccluded(surf.id, s.x, s.y)
+            ) {
+              const roll = Math.random();
+              const r = roll < 0.62 ? 0.65 + Math.random() * 0.7
+                      : roll < 0.90 ? 1.4 + Math.random() * 0.85
+                      : 2.25 + Math.random() * 0.75;
+              trySpawnGlassDrop(surf, s.x - surf.rect.x, s.y - surf.rect.y, r, false);
+              hit = true;
+              break;
+            }
+          }
+
+          if (!hit && s.y >= stageH) {
+            spawnRainSplash(s.x, stageH, smoothedStorm > 0.55 ? 3 : 2, 0);
+            hit = true;
+          }
+
+          if (hit) {
+            if (rainStreaks.length <= target && config.intensity > 0.001) rainStreaks[i] = makeRainStreak(false);
+            else rainStreaks.splice(i, 1);
+          }
+        }
+
+        // 3. Dry & cursor-wipe wet capillary tracks
+        const dryMult = config.meltEnabled ? 1.0 : 0.45;
+        for (let i = wetTracks.length - 1; i >= 0; i--) {
+          const seg = wetTracks[i];
+          const ts = rainTracked.get(seg.surfaceId);
+          if (!ts || (ts.kind === 'window' && !config.accumulateWindows) || (ts.kind === 'dock' && !config.accumulateDock)) {
+            wetTracks.splice(i, 1);
+            continue;
+          }
+          seg.age += dt * dryMult;
+          if (cursor.active && !seg.occluded && cursorSpeed > 28) {
+            const mx = (seg.worldX0 + seg.worldX1) * 0.5;
+            const my = (seg.worldY0 + seg.worldY1) * 0.5;
+            if ((mx - cursor.x) ** 2 + (my - cursor.y) ** 2 < 24 * 24) seg.age += dt * 14;
+          }
+          if (seg.age >= seg.maxAge) wetTracks.splice(i, 1);
+          else {
+            const f = 1 - seg.age / seg.maxAge;
+            seg.alpha = f * f * 0.56;
+          }
+        }
+
+        // 4. Step clinging glass beads (wet-track lubrication, stick-slip, continuous trails)
+        const windBias = windVelocityAt(0.5, 0.8) * 0.05;
+        const pendingTrails = [];
+        const pendingHangs = [];
+
+        for (let i = glassDrops.length - 1; i >= 0; i--) {
+          const d = glassDrops[i];
+          const ts = rainTracked.get(d.surfaceId);
+          if (!ts || (ts.kind === 'window' && !config.accumulateWindows) || (ts.kind === 'dock' && !config.accumulateDock)) {
+            glassDrops.splice(i, 1);
+            continue;
+          }
+          d.age += dt;
+          if (d.isTrail) {
+            if (d.age > 8.5) { glassDrops.splice(i, 1); continue; }
+            d.alpha = Math.max(0, 1 - d.age / 8.5) * 0.56;
+          } else if (config.meltEnabled && d.age > 26 && d.vy < 1) {
+            d.radius -= dt * 0.09;
+            if (d.radius < 0.55) { glassDrops.splice(i, 1); continue; }
+          }
+
+          if (cursor.active && !d.occluded && cursorSpeed > 18) {
+            const dist = Math.hypot(d.worldX - cursor.x, d.worldY - cursor.y);
+            if (dist < 26) {
+              const factor = 1 - dist / 26;
+              d.vx += cvx * factor * 0.36;
+              d.vy += Math.max(20 * factor, cvy * factor * 0.36);
+              d.stallTimer = 0;
+              d.isTrail = false;
+              if (d.radius > 2.0 && factor > 0.45 && Math.random() < 0.32) {
+                d.radius *= 0.85;
+                pendingTrails.push({
+                  surf: { id: d.surfaceId, kind: ts.kind, rect: ts.rect },
+                  lx: d.localX + (Math.random() - 0.5) * 10,
+                  ly: d.localY + (Math.random() - 0.5) * 10,
+                  r: 0.6 + Math.random() * 0.45,
+                });
+              }
+            }
+          }
+
+          const onWet = !d.isTrail && isOnWetTrack(d.surfaceId, d.localX, d.localY);
+
+          if (!d.isTrail) {
+            if (d.stallTimer > 0) {
+              d.stallTimer = Math.max(0, d.stallTimer - dt);
+              d.vy *= Math.max(0, 1 - dt * 10);
+            } else if (d.radius >= d.stickThreshold || (onWet && d.radius >= d.stickThreshold * 0.82)) {
+              const excess = Math.min(3.6, Math.max(0.15, d.radius - d.stickThreshold + 0.6));
+              const wetBoost = onWet ? 1.42 : 1.0;
+              const targetVy = (24 + excess * 48) * wetBoost;
+              d.vy += (targetVy - d.vy) * Math.min(1, dt * 4);
+              d.wobblePhase += dt * (3.6 + excess * 1.4);
+              const weave = Math.sin(d.wobblePhase) * (onWet ? 6 : 14) + windBias;
+              d.vx += (weave - d.vx) * Math.min(1, dt * 5);
+              const snagProb = onWet ? 0.18 : 0.58;
+              if (d.radius < 3.4 && Math.random() < dt * snagProb) {
+                d.stallTimer = 0.16 + Math.random() * 0.56;
+              }
+            } else {
+              d.vy *= Math.max(0, 1 - dt * 8);
+            }
+          } else {
+            d.vy *= Math.max(0, 1 - dt * 9);
+          }
+          d.vx *= Math.max(0, 1 - dt * 4.5);
+
+          const dy = d.vy * dt;
+          d.localX += d.vx * dt;
+          d.localY += dy;
+
+          // Emit continuous capillary track + irregular sparse Plateau-Rayleigh pinch beads
+          if (!d.isTrail && d.radius > 1.55) {
+            const segDist = Math.hypot(d.localX - d.lastTrackX, d.localY - d.lastTrackY);
+            if (segDist >= 4.5) {
+              pushWetTrackSegment(d.surfaceId, ts.rect, d.lastTrackX, d.lastTrackY, d.localX, d.localY, d.radius * 0.58);
+              d.lastTrackX = d.localX;
+              d.lastTrackY = d.localY;
+            }
+            if (dy > 0.05) {
+              d.beadAccum += dy;
+              if (d.beadAccum >= 14 + Math.random() * 14) {
+                d.beadAccum = 0;
+                d.radius = Math.max(1.1, d.radius - 0.032);
+                pendingTrails.push({
+                  surf: { id: d.surfaceId, kind: ts.kind, rect: ts.rect },
+                  lx: d.localX + (Math.random() - 0.5) * 1.2,
+                  ly: Math.max(2, d.localY - d.radius * 1.4),
+                  r: 0.55 + Math.random() * 0.43,
+                });
+              }
+            }
+          }
+
+          if (d.localY >= ts.rect.height - 2) {
+            const lx = Math.max(6, Math.min(ts.rect.width - 6, d.localX));
+            const r = d.radius;
+            glassDrops.splice(i, 1);
+            if (r > 1.05) {
+              pendingHangs.push({ sid: d.surfaceId, lx, wx: ts.rect.x + lx, wy: ts.rect.y + ts.rect.height, r });
+            }
+            continue;
+          }
+
+          if (d.localX < 1 || d.localX > ts.rect.width - 1) {
+            glassDrops.splice(i, 1);
+            if (rainSplashes.length < config.maxRainSplashes) {
+              rainSplashes.push({
+                x: ts.rect.x + d.localX, y: ts.rect.y + d.localY,
+                vx: d.vx * 0.5, vy: 30, radius: Math.min(3.0, Math.max(1.0, d.radius)),
+                life: 0, maxLife: 0.9, opacity: 0.84, heavyDrip: d.radius > 1.9, originId: d.surfaceId,
+              });
+            }
+            continue;
+          }
+
+          d.worldX = ts.rect.x + d.localX;
+          d.worldY = ts.rect.y + d.localY;
+          d.occluded = isPointOccluded(d.surfaceId, d.worldX, d.worldY);
+        }
+
+        // Coalescence: runners sweep up fine micro-mist along their wake!
+        for (let a = 0; a < glassDrops.length; a++) {
+          for (let b = a + 1; b < glassDrops.length; ) {
+            const da = glassDrops[a], db = glassDrops[b];
+            if (da.surfaceId !== db.surfaceId) { b++; continue; }
+            const distSq = (da.localX - db.localX) ** 2 + (da.localY - db.localY) ** 2;
+            const mergeDist = (da.radius + db.radius) * 1.02;
+            if (distSq <= mergeDist * mergeDist) {
+              const mergedR = Math.min(3.95, Math.hypot(da.radius, db.radius));
+              const keepA = da.radius >= db.radius;
+              const keeper = keepA ? da : db;
+              keeper.radius = mergedR;
+              keeper.isTrail = false;
+              keeper.alpha = 0.90;
+              keeper.age = 0;
+              keeper.stallTimer = 0;
+              keeper.vy = Math.max(da.vy, db.vy) + 16;
+              if (keepA) { glassDrops.splice(b, 1); }
+              else { glassDrops.splice(a, 1); a--; break; }
+            } else {
+              b++;
+            }
+          }
+        }
+
+        for (const t of pendingTrails) trySpawnGlassDrop(t.surf, t.lx, t.ly, t.r, true);
+
+        for (const h of pendingHangs) {
+          const existing = hangingDrops.find((e) => e.surfaceId === h.sid && Math.abs(e.localX - h.lx) < (e.radius + h.r) * 1.5);
+          if (existing) {
+            existing.radius = Math.min(3.8, Math.hypot(existing.radius, h.r * 0.75));
+            existing.alpha = 0.92;
+          } else if (hangingDrops.length < config.maxHangingDrops) {
+            hangingDrops.push({
+              surfaceId: h.sid, localX: h.lx, worldX: h.wx, worldY: h.wy,
+              radius: Math.min(2.75, Math.max(1.25, h.r * 0.78)), stretch: 1.05,
+              wobblePhase: Math.random() * Math.PI * 2, swayOffset: 0,
+              occluded: isPointOccluded(h.sid, h.wx, h.wy + 1), alpha: 0.90,
+            });
+          }
+        }
+
+        // 5. Step delicate bottom-bezel hanging drops
+        const windSway = windVelocityAt(0.6, 0.9) * 0.008;
+        const maxHangR = 3.15;
+        for (let i = hangingDrops.length - 1; i >= 0; i--) {
+          const h = hangingDrops[i];
+          const ts = rainTracked.get(h.surfaceId);
+          if (!ts || (ts.kind === 'window' && !config.accumulateWindows) || (ts.kind === 'dock' && !config.accumulateDock)) {
+            hangingDrops.splice(i, 1);
+            continue;
+          }
+          if (config.intensity > 0.05) h.radius += dt * (0.09 + 0.24 * config.intensity + 0.14 * smoothedStorm);
+          h.wobblePhase += dt * 4.2;
+          const targetSway = windSway + Math.sin(h.wobblePhase) * 0.45;
+          h.swayOffset += (targetSway - h.swayOffset) * Math.min(1, dt * 6);
+          h.worldX = ts.rect.x + h.localX + h.swayOffset;
+          h.worldY = ts.rect.y + ts.rect.height;
+          h.occluded = isPointOccluded(h.surfaceId, h.worldX, h.worldY + 1);
+
+          const load = Math.min(1.15, Math.max(0, (h.radius - 1.25) / (maxHangR - 1.25)));
+          h.stretch = 1.0 + load * load * 0.72;
+
+          let detach = h.radius >= maxHangR;
+          if (!detach && cursor.active && !h.occluded && cursorSpeed > 24) {
+            if (Math.hypot(h.worldX - cursor.x, h.worldY - cursor.y) < 22) detach = true;
+          }
+          if (detach) {
+            hangingDrops.splice(i, 1);
+            if (rainSplashes.length < config.maxRainSplashes) {
+              rainSplashes.push({
+                x: h.worldX,
+                y: h.worldY + h.radius * h.stretch * 0.45,
+                vx: windSway * 16 + (Math.random() - 0.5) * 16,
+                vy: 48,
+                radius: Math.min(2.5, Math.max(1.3, h.radius * 0.72)),
+                life: 0, maxLife: 1.8, opacity: 0.90, heavyDrip: true, originId: h.surfaceId,
+              });
+            }
+          }
+        }
+
+        // 6. Step splashes & detached heavy drips
+        for (let i = rainSplashes.length - 1; i >= 0; i--) {
+          const p = rainSplashes[i];
+          const prevY = p.y;
+          p.life += dt;
+          if (p.life >= p.maxLife) { rainSplashes.splice(i, 1); continue; }
+          p.vy += 560 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          let hitLower = false;
+          if (p.heavyDrip && p.vy > 0) {
+            for (const surf of orderedSurfaces) {
+              if (surf.id === p.originId) continue;
+              if (surf.kind === 'window' && !config.accumulateWindows) continue;
+              if (surf.kind === 'dock' && !config.accumulateDock) continue;
+              if (p.x >= surf.rect.x && p.x <= surf.rect.x + surf.rect.width && prevY <= surf.rect.y + 5 && p.y >= surf.rect.y && !isPointOccluded(surf.id, p.x, surf.rect.y + 1)) {
+                spawnRainSplash(p.x, surf.rect.y, 3, surf.id);
+                trySpawnGlassDrop(surf, p.x - surf.rect.x, 4 + Math.random() * 8, Math.min(2.8, Math.max(1.6, p.radius)), false);
+                hitLower = true;
+                break;
+              }
+            }
+          }
+          if (!hitLower && p.y >= stageH) {
+            if (p.heavyDrip) spawnRainSplash(p.x, stageH, 3, 0);
+            hitLower = true;
+          }
+          if (hitLower) rainSplashes.splice(i, 1);
+          else p.opacity = p.heavyDrip ? 0.88 : (1 - p.life / p.maxLife) * 0.78;
+        }
+      }
+
+      // =========================================================================
+      // 6. Snow Simulation (4-Tier Storm Scaled)
+      // =========================================================================
+      function makeFlake(randomY = false) {
+        const depth = 0.30 + Math.random() * 0.70;
+        const sizeScale = 0.84 + 0.34 * smoothedStorm;
+        const speedScale = 0.82 + 0.62 * smoothedStorm;
+        const margin = 130 + smoothedStorm * 140;
+        const sideProb = Math.min(0.36, Math.abs(smoothedWind) * 0.38);
+        let x, y;
+        if (!randomY && sideProb > 0.06 && Math.random() < sideProb) {
+          x = smoothedWind > 0 ? (-44 + Math.random() * 40) : (stageW + 4 + Math.random() * 40);
+          y = Math.random() * stageH * 0.9;
+        } else {
+          x = -margin + Math.random() * (stageW + margin * 2);
+          y = randomY ? Math.random() * stageH : -28 + Math.random() * 24;
+        }
+        return {
+          x,
+          y,
+          vx: smoothedWind * (65 + smoothedStorm * 95) * depth,
+          vy: (26 + depth * 54) * speedScale * (0.85 + Math.random() * 0.3),
+          radius: Math.max(0.95, (1.1 + depth * 2.95) * sizeScale + (Math.random() - 0.35) * 0.5),
+          depth,
+          phase: Math.random() * Math.PI * 2,
+          swayFreq: 0.8 + Math.random() * (1.4 + smoothedStorm * 1.4),
+          opacity: Math.min(0.98, 0.35 + depth * 0.60),
+        };
+      }
+
+      function seedThickSnow() {
+        syncSurfaces(1 / 60);
+        const factor = 0.45 + config.intensity * 0.65;
+        for (const drift of drifts.values()) {
+          if (drift.kind === 'window' && config.accumulateWindows) drift.seedSnow(13 * factor);
+          if (drift.kind === 'dock' && config.accumulateDock) drift.seedSnow(10 * factor);
+          if (drift.kind === 'ground' && config.accumulateGround) drift.seedSnow(18 * factor);
+          drift.slump(drift.kind === 'ground' ? config.maxGroundDrift : config.maxWindowDrift, 4);
+        }
+      }
+
+      function stepSnow(dt, cvx, cvy) {
+        const cursorSpeed = Math.hypot(cvx, cvy);
+        const targetFlakes = Math.floor(config.maxFlakes * config.intensity);
+        if (flakes.length < targetFlakes && config.intensity > 0.001) {
+          const rate = Math.min(2.4, Math.max(0.6, stageW / 1000)) * (14 + config.intensity * 120 + smoothedStorm * 165);
+          snowSpawnAcc += rate * dt;
+          const n = Math.min(targetFlakes - flakes.length, Math.floor(snowSpawnAcc));
+          snowSpawnAcc -= n;
+          for (let i = 0; i < n; i++) flakes.push(makeFlake(false));
+        }
+
+        const orderedDrifts = Array.from(drifts.values());
+        for (let i = flakes.length - 1; i >= 0; i--) {
+          const f = flakes[i];
+          const prevY = f.y;
+          const targetVx =
+            windVelocityAt(Math.max(0, Math.min(1, f.y / stageH)), f.depth) +
+            Math.sin(windTime * f.swayFreq + f.phase) * (14 + 16 * f.depth);
+          f.vx += (targetVx - f.vx) * Math.min(1, dt * 3);
+          if (cursor.active && cursorSpeed > 40) {
+            const dist = Math.hypot(f.x - cursor.x, f.y - cursor.y);
+            if (dist < 54) {
+              const factor = (1 - dist / 54) * dt * 4.5;
+              f.vx += cvx * factor * 0.28;
+              f.vy += cvy * factor * 0.12;
+            }
+          }
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          const margin = 140 + smoothedStorm * 140;
+          if (f.x < -margin) f.x += stageW + margin * 2;
+          else if (f.x > stageW + margin) f.x -= stageW + margin * 2;
+
+          let landed = false;
+          if (f.y >= 28 && f.vy > 0) {
+            for (const drift of orderedDrifts) {
+              if (drift.kind === 'window' && (!config.accumulateWindows || f.depth < 0.46)) continue;
+              if (drift.kind === 'dock' && !config.accumulateDock) continue;
+              if (drift.kind === 'ground' && !config.accumulateGround) continue;
+              const ly = drift.landingYAt(f.x);
+              if (ly !== null && prevY <= ly + 2.5 && f.y >= ly) {
+                drift.depositAt(f.x, (0.58 + f.radius * 0.30) * (0.85 + smoothedStorm * 0.35), drift.kind === 'ground' ? config.maxGroundDrift : config.maxWindowDrift);
+                landed = true;
+                break;
+              }
+            }
+          }
+          if (landed || f.y > stageH + 14) {
+            if (flakes.length <= targetFlakes && config.intensity > 0.001) flakes[i] = makeFlake(false);
+            else flakes.splice(i, 1);
+          }
+        }
+
+        for (let i = chunks.length - 1; i >= 0; i--) {
+          const c = chunks[i];
+          const prevY = c.y;
+          c.vy += 620 * dt;
+          c.vx *= Math.max(0, 1 - dt * 0.8);
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+          let hit = false;
+          for (const drift of orderedDrifts) {
+            if (drift.id === c.originId) continue;
+            if (drift.kind === 'window' && !config.accumulateWindows) continue;
+            if (drift.kind === 'dock' && !config.accumulateDock) continue;
+            if (drift.kind === 'ground' && !config.accumulateGround) continue;
+            const ly = drift.landingYAt(c.x);
+            if (ly !== null && prevY <= ly + 8 && c.y >= ly) {
+              drift.depositAt(c.x, Math.min(6, c.height * 0.45), drift.kind === 'ground' ? config.maxGroundDrift : config.maxWindowDrift);
+              const burst = Math.max(3, Math.min(10, Math.floor(c.mass * 0.35)));
+              for (let b = 0; b < burst && spray.length < config.maxSpray; b++) {
+                spray.push({
+                  x: c.x + (Math.random() - 0.5) * c.width, y: ly - 1.5,
+                  vx: c.vx * 0.35 + (Math.random() - 0.5) * 190, vy: -(45 + Math.random() * 110),
+                  radius: 1.5 + Math.random() * 1.9, life: 0, maxLife: 0.45 + Math.random() * 0.65, opacity: 0.94,
+                });
+              }
+              hit = true;
+              break;
+            }
+          }
+          if (hit || c.y > stageH + 30) chunks.splice(i, 1);
+        }
+
+        const ambientWind = windVelocityAt(0.5, 0.9) * 0.4;
+        for (let i = spray.length - 1; i >= 0; i--) {
+          const p = spray[i];
+          p.life += dt;
+          if (p.life >= p.maxLife || p.y > stageH + 20) { spray.splice(i, 1); continue; }
+          p.vy += 340 * dt;
+          p.vx += (ambientWind - p.vx) * Math.min(1, dt * 1.4);
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          const prog = p.life / p.maxLife;
+          p.opacity = (1 - prog) * (1 - prog);
+        }
+
+        for (const drift of orderedDrifts) {
+          const maxH = drift.kind === 'ground' ? config.maxGroundDrift : config.maxWindowDrift;
+          if (cursor.active) drift.sweepCursor(cursor.x, cursor.y, cvx, cvy, 28, spray);
+          drift.slump(maxH, 2);
+          if (config.meltEnabled) drift.melt(config.meltRate, dt);
+        }
+      }
+
+      function stepWorld(dt) {
+        if (config.paused) return;
+        dt = Math.min(0.05, Math.max(0.001, dt));
+        windTime += dt;
+
+        let targetWind = config.wind;
+        if (config.windMode === 'calm') {
+          targetWind = 0;
+        } else if (config.windMode === 'left') {
+          targetWind = -Math.abs(config.wind);
+        } else if (config.windMode === 'right') {
+          targetWind = Math.abs(config.wind);
+        } else if (config.windMode === 'random') {
+          const amp = Math.min(1.0, Math.max(0.24, Math.abs(config.wind)));
+          const wave = Math.sin(windTime * 0.24) * 0.68 + Math.cos(windTime * 0.11 + 1.35) * 0.42;
+          targetWind = Math.max(-1, Math.min(1, wave * amp));
+        }
+
+        smoothedWind += (targetWind - smoothedWind) * Math.min(1, dt * 2.6);
+        smoothedStorm += (config.stormFactor - smoothedStorm) * Math.min(1, dt * 2.4);
+
+        const cvx = cursor.active ? (cursor.x - cursor.prevX) / dt : 0;
+        const cvy = cursor.active ? (cursor.y - cursor.prevY) / dt : 0;
+        cursor.prevX = cursor.x;
+        cursor.prevY = cursor.y;
+
+        syncSurfaces(dt);
+
+        if (config.mode === 'rain') stepRain(dt, cvx, cvy);
+        else stepSnow(dt, cvx, cvy);
+      }
+
+      // =========================================================================
+      // 7. Photoreal Optical Water-Lens Renderer (NO cartoon blue bubbles!)
+      // =========================================================================
+      function traceOrganicDropPath(c, rx, ry, stretch, asym) {
+        // Resting bead: gently bottom-heavy & subtly asymmetrical (contact-angle hysteresis).
+        // Sliding runner (stretch > 1.1): plump lower teardrop belly + gently pinched upper tail.
+        const isRunner = stretch > 1.12;
+        const topW = isRunner ? rx * Math.max(0.46, 0.92 - (stretch - 1.0) * 0.65) : rx * 0.92;
+        const botW = rx * 1.06;
+        const shift = asym * rx * 0.28;
+        const topY = -ry;
+        const botY = ry * 0.95;
+
+        c.beginPath();
+        c.moveTo(shift * 0.4, topY);
+        c.bezierCurveTo(
+          topW * 0.85 + shift, topY + ry * 0.08,
+          botW * 1.08 + shift * 0.5, botY * 0.28,
+          botW * 0.88, botY * 0.72
+        );
+        c.bezierCurveTo(
+          botW * 0.62, botY * 1.04,
+          -botW * 0.62, botY * 1.04,
+          -botW * 0.88, botY * 0.72
+        );
+        c.bezierCurveTo(
+          -botW * 1.08 + shift * 0.5, botY * 0.28,
+          -topW * 0.85 + shift, topY + ry * 0.08,
+          shift * 0.4, topY
+        );
+        c.closePath();
+      }
+
+      function drawOpticalGlassDrop(c, x, y, r, stretch, asym, alpha, isTrail) {
+        if (alpha <= 0.02) return;
+        const rx = r;
+        const ry = r * stretch;
+
+        // Ultra-fine micro-mist (< 1.25px): lightweight, crisp, restrained dark+caustic dot
+        if (r < 1.25 || isTrail) {
+          const a = alpha * (isTrail ? 0.62 : 0.76);
+          c.fillStyle = `rgba(2, 6, 14, ${a * 0.34})`;
+          c.beginPath();
+          c.ellipse(x + 0.2, y + 0.35, rx * 1.02, ry * 1.02, 0, 0, Math.PI * 2);
+          c.fill();
+
+          c.fillStyle = `rgba(218, 236, 252, ${a * 0.46})`;
+          c.beginPath();
+          c.arc(x, y + ry * 0.22, Math.max(0.45, rx * 0.68), 0, Math.PI * 2);
+          c.fill();
+
+          c.fillStyle = `rgba(255, 255, 255, ${a * 0.72})`;
+          c.beginPath();
+          c.arc(x - rx * 0.26, y - ry * 0.28, Math.max(0.32, rx * 0.26), 0, Math.PI * 2);
+          c.fill();
+          return;
+        }
+
+        c.save();
+        c.translate(x, y);
+
+        // 1. Tight dark contact meniscus shadow directly hugging the lower lip
+        c.save();
+        c.translate(rx * 0.08, ry * 0.16);
+        traceOrganicDropPath(c, rx * 1.01, ry * 0.99, stretch, asym);
+        c.fillStyle = `rgba(0, 4, 12, ${alpha * 0.44})`;
+        c.fill();
+        c.restore();
+
+        // 2. Optical inverted-lens interior (DARK upper refraction -> CLEAR center -> FOCUSED bright bottom caustic!)
+        traceOrganicDropPath(c, rx, ry, stretch, asym);
+        const lensGrad = c.createLinearGradient(0, -ry, 0, ry);
+        lensGrad.addColorStop(0.0, `rgba(2, 7, 16, ${alpha * 0.48})`);
+        lensGrad.addColorStop(0.38, `rgba(8, 18, 32, ${alpha * 0.14})`);
+        lensGrad.addColorStop(0.66, `rgba(148, 190, 230, ${alpha * 0.10})`);
+        lensGrad.addColorStop(0.88, `rgba(214, 236, 255, ${alpha * 0.56})`);
+        lensGrad.addColorStop(1.0, `rgba(242, 250, 255, ${alpha * 0.74})`);
+        c.fillStyle = lensGrad;
+        c.fill();
+
+        // 3. Delicate hairline meniscus edge (very faint, never chunky cartoon outline)
+        c.strokeStyle = `rgba(205, 228, 248, ${alpha * 0.22})`;
+        c.lineWidth = 0.6;
+        c.stroke();
+
+        // 4. Focused internal caustic crescent tucked cleanly inside lower curve
+        c.save();
+        traceOrganicDropPath(c, rx * 0.94, ry * 0.94, stretch, asym);
+        c.clip();
+        const causticGrad = c.createRadialGradient(0, ry * 0.62, rx * 0.05, 0, ry * 0.55, rx * 0.85);
+        causticGrad.addColorStop(0, `rgba(245, 252, 255, ${alpha * 0.62})`);
+        causticGrad.addColorStop(0.55, `rgba(190, 224, 252, ${alpha * 0.24})`);
+        causticGrad.addColorStop(1, 'rgba(190, 224, 252, 0)');
+        c.fillStyle = causticGrad;
+        c.fillRect(-rx, 0, rx * 2, ry * 1.2);
+        c.restore();
+
+        // 5. Razor-sharp tiny specular pin-glint at upper-left (NOT a huge white polka dot!)
+        c.save();
+        c.translate(-rx * 0.31, -ry * 0.34);
+        c.rotate(-0.52);
+        c.fillStyle = `rgba(255, 255, 255, ${alpha * 0.88})`;
+        c.beginPath();
+        c.ellipse(0, 0, Math.max(0.42, rx * 0.17), Math.max(0.32, rx * 0.11), 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+
+        c.restore();
+      }
+
+      function drawOpticalHangingDrop(c, x, y, r, stretch, alpha) {
+        if (alpha <= 0.02) return;
+        const dropH = r * stretch * 1.85;
+        const bellyY = dropH - r * 0.88;
+        const neckW = r * 0.58;
+
+        c.save();
+        c.translate(x, y);
+
+        // Tight meniscus grip along the bottom bezel rim
+        c.beginPath();
+        c.moveTo(-neckW * 1.35, 0);
+        c.quadraticCurveTo(-neckW * 0.85, dropH * 0.22, -r * 0.92, bellyY);
+        c.arc(0, bellyY, r * 0.92, Math.PI, 0, true);
+        c.quadraticCurveTo(neckW * 0.85, dropH * 0.22, neckW * 1.35, 0);
+        c.closePath();
+
+        // Optical dark-upper / focused-caustic-lower refraction matching glass drops
+        const grad = c.createLinearGradient(0, 0, 0, dropH);
+        grad.addColorStop(0.0, `rgba(4, 10, 22, ${alpha * 0.42})`);
+        grad.addColorStop(0.45, `rgba(38, 66, 98, ${alpha * 0.20})`);
+        grad.addColorStop(0.82, `rgba(208, 232, 252, ${alpha * 0.62})`);
+        grad.addColorStop(1.0, `rgba(244, 251, 255, ${alpha * 0.84})`);
+        c.fillStyle = grad;
+        c.fill();
+
+        c.strokeStyle = `rgba(210, 232, 252, ${alpha * 0.25})`;
+        c.lineWidth = 0.55;
+        c.stroke();
+
+        // Crisp pinpoint specular highlight
+        c.fillStyle = `rgba(255, 255, 255, ${alpha * 0.90})`;
+        c.beginPath();
+        c.arc(-r * 0.28, bellyY - r * 0.16, Math.max(0.4, r * 0.18), 0, Math.PI * 2);
+        c.fill();
+
+        c.restore();
+      }
+
+      function drawRainOverlay(targetCtx) {
+        targetCtx.save();
+        targetCtx.globalAlpha = config.opacity;
+
+        // 1. Subtle storm mist haze near ground during Heavy / Storm downpours
+        if (smoothedStorm > 0.25) {
+          const hazeA = (smoothedStorm - 0.25) * 0.14;
+          const haze = targetCtx.createLinearGradient(0, stageH - 75, 0, stageH);
+          haze.addColorStop(0, 'rgba(180, 212, 240, 0)');
+          haze.addColorStop(1, `rgba(180, 212, 240, ${hazeA})`);
+          targetCtx.fillStyle = haze;
+          targetCtx.fillRect(0, stageH - 75, stageW, 75);
+        }
+
+        // 2. Whisper-thin wet meniscus shimmer along exposed window bottom bezels
+        for (const surf of orderedSurfaces) {
+          if (surf.kind !== 'window' || !config.accumulateWindows) continue;
+          const r = surf.rect;
+          const sheen = targetCtx.createLinearGradient(r.x, 0, r.x + r.width, 0);
+          sheen.addColorStop(0, 'rgba(210, 234, 255, 0)');
+          sheen.addColorStop(0.5, 'rgba(210, 234, 255, 0.16)');
+          sheen.addColorStop(1, 'rgba(210, 234, 255, 0)');
+          targetCtx.fillStyle = sheen;
+          targetCtx.fillRect(r.x + 10, r.y + r.height - 1, Math.max(0, r.width - 20), 1.2);
+        }
+
+        // 3. Continuous wet capillary tracks on window glass (drawn beneath water beads)
+        targetCtx.lineCap = 'round';
+        for (const seg of wetTracks) {
+          if (seg.occluded || seg.alpha <= 0.01) continue;
+          // Faint dark meniscus channel edge
+          targetCtx.strokeStyle = `rgba(2, 8, 18, ${seg.alpha * 0.26})`;
+          targetCtx.lineWidth = seg.width * 1.65;
+          targetCtx.beginPath();
+          targetCtx.moveTo(seg.worldX0, seg.worldY0);
+          targetCtx.lineTo(seg.worldX1, seg.worldY1);
+          targetCtx.stroke();
+
+          // Whisper-thin glossy wet center reflection
+          targetCtx.strokeStyle = `rgba(208, 232, 255, ${seg.alpha * 0.16})`;
+          targetCtx.lineWidth = Math.max(0.55, seg.width * 0.65);
+          targetCtx.beginPath();
+          targetCtx.moveTo(seg.worldX0, seg.worldY0);
+          targetCtx.lineTo(seg.worldX1, seg.worldY1);
+          targetCtx.stroke();
+        }
+
+        // 4. Falling angled rain streaks
+        for (const s of rainStreaks) {
+          const speed = Math.hypot(s.vx, s.vy) || 1;
+          const dx = (s.vx / speed) * s.length;
+          const dy = (s.vy / speed) * s.length;
+          const tailX = s.x - dx;
+          const tailY = s.y - dy;
+
+          const grad = targetCtx.createLinearGradient(tailX, tailY, s.x, s.y);
+          grad.addColorStop(0, 'rgba(182, 218, 250, 0)');
+          grad.addColorStop(0.68, `rgba(205, 232, 255, ${s.opacity * 0.72})`);
+          grad.addColorStop(1, `rgba(242, 250, 255, ${s.opacity})`);
+
+          targetCtx.strokeStyle = grad;
+          targetCtx.lineWidth = s.thickness;
+          targetCtx.beginPath();
+          targetCtx.moveTo(tailX, tailY);
+          targetCtx.lineTo(s.x, s.y);
+          targetCtx.stroke();
+        }
+
+        // 5. Clinging optical glass beads (fine mist & pinch-off beads first, primary runners on top)
+        for (const d of glassDrops) {
+          if (d.occluded || (!d.isTrail && d.radius >= 1.25)) continue;
+          drawOpticalGlassDrop(targetCtx, d.worldX, d.worldY, d.radius, 1.08, d.asymmetry, d.alpha, d.isTrail);
+        }
+        for (const d of glassDrops) {
+          if (d.occluded || d.isTrail || d.radius < 1.25) continue;
+          const stretch = 1.0 + Math.min(0.85, d.vy / 128);
+          drawOpticalGlassDrop(targetCtx, d.worldX, d.worldY, d.radius, stretch, d.asymmetry, d.alpha, false);
+        }
+
+        // 6. Delicate bottom-bezel hanging beads
+        for (const h of hangingDrops) {
+          if (h.occluded) continue;
+          drawOpticalHangingDrop(targetCtx, h.worldX, h.worldY, h.radius, h.stretch, h.alpha);
+        }
+
+        // 7. Impact splashes & falling detached heavy droplets
+        for (const p of rainSplashes) {
+          if (p.heavyDrip) {
+            drawOpticalGlassDrop(targetCtx, p.x, p.y, p.radius * 0.9, 1.55, 0, p.opacity, false);
+          } else {
+            targetCtx.fillStyle = `rgba(220, 240, 255, ${p.opacity * 0.82})`;
+            targetCtx.beginPath();
+            targetCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            targetCtx.fill();
+          }
+        }
+
+        targetCtx.restore();
+      }
+
+      function drawSnowOverlay(targetCtx) {
+        targetCtx.save();
+        targetCtx.globalAlpha = config.opacity;
+
+        // Subtle wind-driven blizzard mist at ground during Heavy / Storm snow
+        if (smoothedStorm > 0.35) {
+          const hazeA = (smoothedStorm - 0.35) * 0.22;
+          const haze = targetCtx.createLinearGradient(0, stageH - 95, 0, stageH);
+          haze.addColorStop(0, 'rgba(225, 238, 255, 0)');
+          haze.addColorStop(1, `rgba(225, 238, 255, ${hazeA})`);
+          targetCtx.fillStyle = haze;
+          targetCtx.fillRect(0, stageH - 95, stageW, 95);
+        }
+
+        for (const drift of drifts.values()) {
+          const n = drift.heights.length;
+          let i = 0;
+          while (i < n) {
+            while (i < n && (drift.heights[i] <= 0.18 || drift.occluded[i])) i++;
+            if (i >= n) break;
+            const start = i;
+            while (i < n && drift.heights[i] > 0.18 && !drift.occluded[i]) i++;
+            const end = i - 1;
+            const startX = drift.rect.x + start * drift.cellWidth;
+            const endX = drift.rect.x + (end + 1) * drift.cellWidth;
+            const baseY = drift.rect.y + 1.2;
+
+            const grad = targetCtx.createLinearGradient(0, baseY - 28, 0, baseY);
+            grad.addColorStop(0, 'rgba(252, 254, 255, 0.98)');
+            grad.addColorStop(0.62, 'rgba(235, 244, 255, 0.95)');
+            grad.addColorStop(1, 'rgba(206, 224, 246, 0.90)');
+
+            targetCtx.beginPath();
+            targetCtx.moveTo(startX, baseY);
+            for (let k = start; k <= end; k++) {
+              const px = drift.rect.x + (k + 0.5) * drift.cellWidth;
+              const py = drift.rect.y - drift.heights[k];
+              if (k === start) {
+                targetCtx.lineTo(startX, drift.rect.y - drift.heights[k] * 0.4);
+                targetCtx.lineTo(px, py);
+              } else {
+                const prevX = drift.rect.x + (k - 0.5) * drift.cellWidth;
+                const prevY = drift.rect.y - drift.heights[k - 1];
+                targetCtx.quadraticCurveTo(prevX, prevY, (prevX + px) * 0.5, (prevY + py) * 0.5);
+              }
+            }
+            targetCtx.lineTo(endX, drift.rect.y - drift.heights[end] * 0.35);
+            targetCtx.lineTo(endX, baseY);
+            targetCtx.closePath();
+            targetCtx.fillStyle = grad;
+            targetCtx.fill();
+            targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+            targetCtx.lineWidth = 1;
+            targetCtx.stroke();
+          }
+        }
+
+        for (const c of chunks) {
+          targetCtx.fillStyle = 'rgba(244, 249, 255, 0.95)';
+          targetCtx.beginPath();
+          targetCtx.ellipse(c.x, c.y, c.width * 0.55, Math.max(2.5, c.height * 0.6), 0, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        for (const f of flakes) {
+          const r = f.radius;
+          const g = targetCtx.createRadialGradient(f.x, f.y, r * 0.1, f.x, f.y, r);
+          const tint = f.depth > 0.65 ? '250, 253, 255' : '220, 236, 255';
+          g.addColorStop(0, `rgba(${tint}, ${f.opacity})`);
+          g.addColorStop(0.65, `rgba(${tint}, ${f.opacity * 0.65})`);
+          g.addColorStop(1, `rgba(${tint}, 0)`);
+          targetCtx.fillStyle = g;
+          targetCtx.beginPath();
+          targetCtx.arc(f.x, f.y, r, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        for (const p of spray) {
+          targetCtx.fillStyle = `rgba(246, 251, 255, ${p.opacity})`;
+          targetCtx.beginPath();
+          targetCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        targetCtx.restore();
+      }
+
+      function drawActiveOverlay(targetCtx) {
+        if (config.mode === 'rain') drawRainOverlay(targetCtx);
+        else drawSnowOverlay(targetCtx);
+      }
+
+      // =========================================================================
+      // 8. Preset & Mode Synchronization
+      // =========================================================================
+      function updateBackdropAtmosphere() {
+        const isRain = config.mode === 'rain';
+        if (config.preset === 'storm') {
+          stage.style.background = isRain
+            ? 'linear-gradient(162deg, #050b14 0%, #0b1829 42%, #13253a 78%, #070f1b 100%)'
+            : 'linear-gradient(162deg, #0a1426 0%, #152945 45%, #243d5e 78%, #101d32 100%)';
+        } else if (config.preset === 'heavy') {
+          stage.style.background = isRain
+            ? 'linear-gradient(162deg, #070f1c 0%, #0e1f33 42%, #172f48 78%, #091322 100%)'
+            : 'linear-gradient(160deg, #0b152a 0%, #152a48 45%, #213a5b 78%, #0f1c30 100%)';
+        } else {
+          stage.style.background = isRain
+            ? 'linear-gradient(162deg, #08111e 0%, #102338 42%, #1a3550 78%, #0b1626 100%)'
+            : 'linear-gradient(160deg, #0b162c 0%, #152b4a 45%, #233c5d 78%, #101d32 100%)';
+        }
+      }
+
+      const windArrowSvg = document.getElementById('wind-arrow-svg');
+      const quickWindReadout = document.getElementById('quick-wind-readout');
+      const quickWindSlider = document.getElementById('quick-wind-slider');
+      const menuWindSlider = document.getElementById('ctrl-wind');
+      const menuWindVal = document.getElementById('val-wind');
+
+      function updateLiveWindIndicator(w) {
+        const pct = Math.round(w * 100);
+        // Rotate downward arrow: negative wind blows left (clockwise +deg), positive wind blows right (-deg).
+        const deg = -w * 42;
+        if (windArrowSvg) windArrowSvg.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+        const label = Math.abs(pct) <= 1 ? '0%' : `${pct > 0 ? '+' : ''}${pct}%`;
+        if (quickWindReadout) quickWindReadout.textContent = label;
+        if (config.windMode === 'random') {
+          if (quickWindSlider) quickWindSlider.value = String(pct);
+          if (menuWindSlider) menuWindSlider.value = String(pct);
+          if (menuWindVal) menuWindVal.textContent = `⟳ ${label}`;
+        }
+      }
+
+      function refreshWindUI() {
+        document.querySelectorAll('.wind-mode-btn').forEach((btn) => {
+          const active = btn.dataset.windMode === config.windMode;
+          btn.className = active
+            ? 'wind-mode-btn px-2.5 py-1 rounded-md font-medium transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'wind-mode-btn px-2.5 py-1 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        });
+
+        document.querySelectorAll('.menu-wind-btn').forEach((btn) => {
+          const active = btn.dataset.menuWind === config.windMode;
+          btn.className = active
+            ? 'menu-wind-btn py-1 rounded-md border border-sky-300/60 bg-sky-400/25 text-white font-medium cursor-pointer'
+            : 'menu-wind-btn py-1 rounded-md border border-white/10 bg-white/5 text-white/75 hover:bg-white/15 cursor-pointer';
+        });
+
+        const wPct = Math.round(config.wind * 100);
+        if (config.windMode !== 'random') {
+          quickWindSlider.value = String(wPct);
+          menuWindSlider.value = String(wPct);
+          menuWindVal.textContent = `${wPct > 0 ? '+' : ''}${wPct}%`;
+          updateLiveWindIndicator(config.wind);
+        }
+      }
+
+      function setWindMode(mode) {
+        config.windMode = mode;
+        const mag = Math.min(0.95, Math.max(0.22 + config.stormFactor * 0.48, Math.abs(config.wind)));
+        if (mode === 'calm') config.wind = 0;
+        else if (mode === 'left') config.wind = -mag;
+        else if (mode === 'right') config.wind = mag;
+        else if (mode === 'random') config.wind = Math.max(0.35, mag);
+        refreshWindUI();
+      }
+
+      function setCustomWind(v) {
+        const clamped = Math.max(-1, Math.min(1, v));
+        config.wind = clamped;
+        config.windMode = Math.abs(clamped) < 0.02 ? 'calm' : 'custom';
+        refreshWindUI();
+      }
+
+      function refreshPresetUI() {
+        const isRain = config.mode === 'rain';
+        const p = PRESETS[config.preset] || PRESETS.moderate;
+        const activeLabel = isRain ? p.rainLabel : p.snowLabel;
+
+        document.getElementById('menubar-label').textContent = activeLabel;
+        document.getElementById('preset-desc').textContent = isRain ? p.rainDesc : p.snowDesc;
+
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const key = btn.dataset.preset;
+          btn.textContent = isRain ? PRESETS[key].rainLabel : PRESETS[key].snowLabel;
+          btn.className = key === config.preset
+            ? 'preset-btn px-3 py-1 rounded-md font-medium transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'preset-btn px-3 py-1 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        });
+
+        document.querySelectorAll('.menu-preset-btn').forEach((btn) => {
+          const key = btn.dataset.menuPreset;
+          btn.textContent = isRain ? PRESETS[key].rainLabel : PRESETS[key].snowLabel;
+          btn.className = key === config.preset
+            ? 'menu-preset-btn py-1 rounded-md border border-sky-300/60 bg-sky-400/25 text-white font-medium cursor-pointer'
+            : 'menu-preset-btn py-1 rounded-md border border-white/10 bg-white/5 text-white/75 hover:bg-white/15 cursor-pointer';
+        });
+
+        const iPct = Math.round(config.intensity * 100);
+        document.getElementById('ctrl-intensity').value = String(iPct);
+        document.getElementById('val-intensity').textContent = `${iPct}%`;
+
+        refreshWindUI();
+        updateBackdropAtmosphere();
+      }
+
+      function applyIntensityPreset(presetKey) {
+        const p = PRESETS[presetKey];
+        if (!p) return;
+        config.preset = presetKey;
+        config.intensity = p.intensity;
+        config.stormFactor = p.stormFactor;
+        config.maxFlakes = p.maxFlakes;
+        config.maxSpray = p.maxSpray;
+        config.maxWindowDrift = p.maxWindowDrift;
+        config.maxGroundDrift = p.maxGroundDrift;
+
+        // Strictly preserve the user's chosen wind direction mode!
+        if (config.windMode === 'calm') config.wind = 0;
+        else if (config.windMode === 'left') config.wind = -p.windMag;
+        else if (config.windMode === 'right') config.wind = p.windMag;
+        else if (config.windMode === 'random') config.wind = Math.max(0.28, p.windMag);
+        // If `custom`, leave exact user-selected slider wind untouched!
+
+        if (config.mode === 'rain') {
+          const target = targetStreakCount();
+          while (rainStreaks.length < Math.floor(target * 0.7)) rainStreaks.push(makeRainStreak(true));
+          if (rainStreaks.length > target) rainStreaks.length = target;
+        } else {
+          const target = Math.floor(config.maxFlakes * config.intensity);
+          while (flakes.length < Math.floor(target * 0.65)) flakes.push(makeFlake(true));
+          if (flakes.length > target) flakes.length = target;
+        }
+        refreshPresetUI();
+      }
+
+      function setWeatherMode(nextMode) {
+        config.mode = nextMode;
+        const isRain = nextMode === 'rain';
+
+        document.getElementById('header-icon').textContent = isRain ? '🌧' : '❄';
+        document.getElementById('menubar-icon').textContent = isRain ? '🌧' : '❄';
+        document.getElementById('dock-menu-btn').textContent = isRain ? '🌧' : '❄';
+        document.getElementById('menu-title').textContent = isRain ? '🌧 Frostveil · 雨滴挂壁' : '❄ Frostveil · 落雪积雪';
+        document.getElementById('btn-seed-effect').textContent = isRain ? '凝结水雾' : '一键厚积雪';
+        document.getElementById('btn-clear-effect').textContent = isRain ? '擦净窗口水珠' : '清空积雪';
+        document.getElementById('header-hint').textContent = isRain
+          ? '已重做真实玻璃光学折射（暗顶透明透镜 + 底部焦散弧光 + 连续湿润毛细水痕轨道），支持小/中/大/暴四档气象切换'
+          : '支持小雪/中雪/大雪/暴雪四档气象分级 · 拖窗滑落、关窗雪块炸裂、鼠标扫雪与截图隐藏';
+        document.getElementById('footer-tip').textContent = isRain
+          ? '对比试试「小雨 → 暴雨」或切到「暴雪」· 鼠标划过窗口可抹水擦痕'
+          : '对比试试「小雪 → 暴雪」· 晃动窗口甩雪 · 点红灯关窗看雪块炸裂';
+
+        document.getElementById('lbl-stat-1').textContent = isRain ? '雨丝' : '雪花';
+        document.getElementById('lbl-stat-2').textContent = isRain ? '玻璃水珠' : '飞溅粉尘';
+        document.getElementById('lbl-stat-3').textContent = isRain ? '湿痕段' : '坠落雪块';
+        document.getElementById('lbl-stat-4').textContent = isRain ? '窗沿悬滴' : '积雪量';
+
+        const btnRain = document.getElementById('mode-rain-btn');
+        const btnSnow = document.getElementById('mode-snow-btn');
+        btnRain.className = isRain
+          ? 'px-2.5 py-1 rounded-md font-medium transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'px-2.5 py-1 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        btnSnow.className = !isRain
+          ? 'px-2.5 py-1 rounded-md font-medium transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'px-2.5 py-1 rounded-md font-medium transition cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+
+        const mRain = document.getElementById('menu-mode-rain');
+        const mSnow = document.getElementById('menu-mode-snow');
+        mRain.className = isRain
+          ? 'py-1.5 rounded-lg font-medium border border-sky-300/60 bg-sky-400/25 text-white cursor-pointer'
+          : 'py-1.5 rounded-lg font-medium border border-white/10 bg-white/5 text-white/75 hover:bg-white/15 cursor-pointer';
+        mSnow.className = !isRain
+          ? 'py-1.5 rounded-lg font-medium border border-sky-300/60 bg-sky-400/25 text-white cursor-pointer'
+          : 'py-1.5 rounded-lg font-medium border border-white/10 bg-white/5 text-white/75 hover:bg-white/15 cursor-pointer';
+
+        if (isRain) {
+          flakes = []; spray = []; chunks = [];
+          for (const d of drifts.values()) d.heights.fill(0);
+          rainStreaks = [];
+          const initStreaks = Math.floor(targetStreakCount() * 0.65);
+          for (let i = 0; i < initStreaks; i++) rainStreaks.push(makeRainStreak(true));
+          if (glassDrops.length < 12) seedWetWindows();
+        } else {
+          rainStreaks = []; glassDrops = []; wetTracks = []; hangingDrops = []; rainSplashes = [];
+          flakes = [];
+          const initFlakes = Math.floor(config.maxFlakes * config.intensity * 0.65);
+          for (let i = 0; i < initFlakes; i++) flakes.push(makeFlake(true));
+          seedThickSnow();
+        }
+
+        refreshPresetUI();
+      }
+
+      // =========================================================================
+      // 9. Screenshot Simulator & Event Listeners
+      // =========================================================================
+      function roundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+      }
+
+      function captureSimulatedScreenshot() {
+        const panel = document.getElementById('screenshot-panel');
+        const shotCanvas = document.getElementById('shot-canvas');
+        const shotBadge = document.getElementById('shot-badge');
+        const shotDesc = document.getElementById('shot-desc');
+
+        shotCanvas.width = Math.round(stageW * dpr);
+        shotCanvas.height = Math.round(stageH * dpr);
+        const sctx = shotCanvas.getContext('2d');
+        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const bg = sctx.createLinearGradient(0, 0, stageW, stageH);
+        bg.addColorStop(0, '#08111e');
+        bg.addColorStop(0.45, '#102338');
+        bg.addColorStop(0.78, '#1a3550');
+        bg.addColorStop(1, '#0b1626');
+        sctx.fillStyle = bg;
+        sctx.fillRect(0, 0, stageW, stageH);
+
+        sctx.fillStyle = 'rgba(9, 16, 28, 0.75)';
+        sctx.fillRect(0, 0, stageW, 28);
+        sctx.fillStyle = 'rgba(255,255,255,0.88)';
+        sctx.font = '600 12px -apple-system, BlinkMacSystemFont, sans-serif';
+        sctx.fillText('  Finder   文件   编辑   窗口', 12, 18);
+        sctx.fillText(`${config.mode === 'rain' ? '🌧' : '❄'} ${document.getElementById('menubar-label').textContent}`, stageW - 105, 18);
+
+        const sorted = appWindows.filter((w) => w.visible).sort((a, b) => a.zIndex - b.zIndex);
+        for (const win of sorted) {
+          sctx.save();
+          sctx.fillStyle = win.bg;
+          sctx.strokeStyle = 'rgba(255,255,255,0.16)';
+          sctx.lineWidth = 1;
+          roundRect(sctx, win.x, win.y, win.width, win.height, 12);
+          sctx.fill();
+          sctx.stroke();
+
+          sctx.fillStyle = 'rgba(255,255,255,0.05)';
+          sctx.fillRect(win.x, win.y, win.width, 32);
+          ['#ff5f57', '#febc2e', '#28c840'].forEach((c, idx) => {
+            sctx.fillStyle = c;
+            sctx.beginPath();
+            sctx.arc(win.x + 16 + idx * 18, win.y + 16, 5.5, 0, Math.PI * 2);
+            sctx.fill();
+          });
+          sctx.fillStyle = 'rgba(255,255,255,0.9)';
+          sctx.font = '600 12px -apple-system, BlinkMacSystemFont, sans-serif';
+          sctx.fillText(win.title, win.x + 76, win.y + 20);
+
+          sctx.fillStyle = 'rgba(255,255,255,0.78)';
+          sctx.font = win.id === 2 ? '12px ui-monospace, SFMono-Regular, monospace' : '12px -apple-system, BlinkMacSystemFont, sans-serif';
+          win.lines.forEach((line, idx) => sctx.fillText(line.slice(0, 44), win.x + 14, win.y + 62 + idx * 24));
+          sctx.restore();
+        }
+
+        const dockRect = dockEl.getBoundingClientRect();
+        const stageRect = stage.getBoundingClientRect();
+        sctx.fillStyle = 'rgba(255,255,255,0.15)';
+        roundRect(sctx, dockRect.left - stageRect.left, dockRect.top - stageRect.top, dockRect.width, dockRect.height, 15);
+        sctx.fill();
+
+        const modeLabel = config.mode === 'rain' ? '雨丝、水痕与挂壁水珠' : '雪花与积雪';
+        if (config.showInScreenshots) {
+          drawActiveOverlay(sctx);
+          shotBadge.textContent = `sharingType = .readOnly（包含${modeLabel}）`;
+          shotBadge.className = 'px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--warning)]/20 text-[var(--foreground)] border border-[var(--border)]';
+          shotDesc.textContent = `当前已开启「截图中显示」，截屏和会议共享会一并拍到${modeLabel}。`;
+        } else {
+          shotBadge.textContent = 'sharingType = .none（已自动隐藏）';
+          shotBadge.className = 'px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--success)]/20 text-[var(--foreground)] border border-[var(--border)]';
+          shotDesc.textContent = `默认关闭「截图中显示」时，macOS 合成器会自动剔除透明覆盖层，截屏与录屏中不出现任何${modeLabel}。`;
+        }
+
+        panel.classList.remove('hidden');
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function resizeCanvas() {
+        stageW = stage.clientWidth || 920;
+        stageH = stage.clientHeight || 555;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(stageW * dpr);
+        canvas.height = Math.round(stageH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        for (const win of appWindows) {
+          win.x = Math.max(8, Math.min(stageW - win.width - 8, win.x));
+          win.y = Math.max(36, Math.min(stageH - 80, win.y));
+        }
+        renderWindowDOM();
+        syncSurfaces(1 / 60);
+      }
+
+      stage.addEventListener('pointermove', (e) => {
+        const rect = stage.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        if (!cursor.active) { cursor.prevX = x; cursor.prevY = y; }
+        cursor.x = x;
+        cursor.y = y;
+        cursor.active = true;
+
+        if (dragState) {
+          const { win, el, offsetX, offsetY } = dragState;
+          win.x = Math.max(-win.width * 0.4, Math.min(stageW - win.width * 0.6, x - offsetX));
+          win.y = Math.max(34, Math.min(stageH - 64, y - offsetY));
+          el.style.left = `${win.x}px`;
+          el.style.top = `${win.y}px`;
+        }
+      });
+
+      stage.addEventListener('pointerleave', () => { cursor.active = false; });
+      window.addEventListener('pointerup', () => { dragState = null; });
+
+      const menuPopover = document.getElementById('menu-popover');
+      const toggleMenu = () => menuPopover.classList.toggle('hidden');
+      document.getElementById('menubar-app-btn').addEventListener('click', toggleMenu);
+      document.getElementById('dock-menu-btn').addEventListener('click', toggleMenu);
+      document.getElementById('btn-close-menu').addEventListener('click', () => menuPopover.classList.add('hidden'));
+
+      document.getElementById('mode-rain-btn').addEventListener('click', () => setWeatherMode('rain'));
+      document.getElementById('mode-snow-btn').addEventListener('click', () => setWeatherMode('snow'));
+      document.getElementById('menu-mode-rain').addEventListener('click', () => setWeatherMode('rain'));
+      document.getElementById('menu-mode-snow').addEventListener('click', () => setWeatherMode('snow'));
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyIntensityPreset(btn.dataset.preset));
+      });
+      document.querySelectorAll('.menu-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyIntensityPreset(btn.dataset.menuPreset));
+      });
+
+      document.querySelectorAll('.wind-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setWindMode(btn.dataset.windMode));
+      });
+      document.querySelectorAll('.menu-wind-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setWindMode(btn.dataset.menuWind));
+      });
+
+      quickWindSlider.addEventListener('input', (e) => {
+        setCustomWind(Number(e.target.value) / 100);
+      });
+
+      document.getElementById('ctrl-intensity').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        config.intensity = v / 100;
+        config.stormFactor = Math.max(0, (config.intensity - 0.35) / 0.65);
+        config.maxFlakes = Math.round(200 + config.intensity * 820);
+        document.getElementById('val-intensity').textContent = `${v}%`;
+      });
+      menuWindSlider.addEventListener('input', (e) => {
+        setCustomWind(Number(e.target.value) / 100);
+      });
+      document.getElementById('ctrl-opacity').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        config.opacity = v / 100;
+        document.getElementById('val-opacity').textContent = `${v}%`;
+      });
+
+      document.getElementById('ctrl-acc-win').addEventListener('change', (e) => {
+        config.accumulateWindows = e.target.checked;
+        if (!config.accumulateWindows && config.mode === 'snow') {
+          for (const d of drifts.values()) {
+            if (d.kind === 'window') { chunks.push(...d.extractFallingChunks()); d.heights.fill(0); }
+          }
+        }
+      });
+      document.getElementById('ctrl-acc-dock').addEventListener('change', (e) => { config.accumulateDock = e.target.checked; });
+      document.getElementById('ctrl-acc-ground').addEventListener('change', (e) => { config.accumulateGround = e.target.checked; });
+      document.getElementById('ctrl-melt').addEventListener('change', (e) => { config.meltEnabled = e.target.checked; });
+      document.getElementById('ctrl-screenshots').addEventListener('change', (e) => {
+        config.showInScreenshots = e.target.checked;
+        document.getElementById('badge-screenshot-mode').textContent = config.showInScreenshots ? '截图隐藏: 关闭' : '截图隐藏: 开启';
+      });
+      document.getElementById('ctrl-pause').addEventListener('change', (e) => { config.paused = e.target.checked; });
+
+      document.getElementById('btn-clear-effect').addEventListener('click', () => {
+        for (const d of drifts.values()) d.heights.fill(0);
+        chunks = []; spray = [];
+        glassDrops = []; wetTracks = []; hangingDrops = []; rainSplashes = [];
+      });
+      document.getElementById('btn-seed-effect').addEventListener('click', () => {
+        if (config.mode === 'rain') seedWetWindows();
+        else seedThickSnow();
+      });
+      document.getElementById('btn-screenshot').addEventListener('click', captureSimulatedScreenshot);
+      document.getElementById('btn-close-shot').addEventListener('click', () => {
+        document.getElementById('screenshot-panel').classList.add('hidden');
+      });
+      document.getElementById('btn-reset-windows').addEventListener('click', () => {
+        appWindows = defaultWindows();
+        renderWindowDOM();
+        if (config.mode === 'rain') seedWetWindows();
+        else seedThickSnow();
+      });
+
+      document.querySelectorAll('[data-restore]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.restore);
+          const win = appWindows.find((w) => w.id === id);
+          if (!win) return;
+          win.visible = true;
+          win.zIndex = ++topZ;
+          renderWindowDOM();
+        });
+      });
+
+      function updateClock() {
+        const now = new Date();
+        document.getElementById('clock-text').textContent =
+          `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      }
+      updateClock();
+      setInterval(updateClock, 15000);
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('themechange', () => {
+        ctx.clearRect(0, 0, stageW, stageH);
+        drawActiveOverlay(ctx);
+      });
+
+      resizeCanvas();
+      applyIntensityPreset('moderate');
+      setWeatherMode('rain');
+
+      let lastTs = performance.now();
+      let fpsFrames = 0;
+      let fpsTimer = lastTs;
+      const statFps = document.getElementById('stat-fps');
+      const stat1 = document.getElementById('stat-1');
+      const stat2 = document.getElementById('stat-2');
+      const stat3 = document.getElementById('stat-3');
+      const stat4 = document.getElementById('stat-4');
+
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        stepWorld(dt);
+        ctx.clearRect(0, 0, stageW, stageH);
+        drawActiveOverlay(ctx);
+
+        fpsFrames++;
+        if (now - fpsTimer >= 220) {
+          updateLiveWindIndicator(smoothedWind);
+          statFps.textContent = String(Math.round((fpsFrames * 1000) / (now - fpsTimer)));
+          if (config.mode === 'rain') {
+            stat1.textContent = String(rainStreaks.length);
+            stat2.textContent = String(glassDrops.length);
+            stat3.textContent = String(wetTracks.length);
+            stat4.textContent = String(hangingDrops.length);
+          } else {
+            stat1.textContent = String(flakes.length);
+            stat2.textContent = String(spray.length);
+            stat3.textContent = String(chunks.length);
+            let mass = 0;
+            for (const d of drifts.values()) mass += d.totalSnow();
+            stat4.textContent = String(Math.round(mass));
+          }
+          fpsFrames = 0;
+          fpsTimer = now;
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

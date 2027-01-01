@@ -1,0 +1,50 @@
+name: Build & Package Weather Scene
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rust-core:
+    name: Rust Core & FFI (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run workspace unit tests
+        run: cargo test --workspace
+      - name: Build release FFI staticlib
+        run: cargo build --workspace --release
+      - name: Validate C99 header
+        run: gcc -x c -std=c99 -Wall -Wextra -Werror -fsyntax-only crates/frostveil-ffi/include/frostveil.h
+
+  macos-dmg:
+    name: macOS Universal App & DMG
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Build Universal Weather Scene.app and DMG
+        run: |
+          chmod +x macos/build.sh
+          ./macos/build.sh --universal --dmg
+      - name: Upload Weather Scene DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Weather-Scene-macOS-DMG
+          path: macos/build/*.dmg
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Weather Scene ${{ github.ref_name }}"
+          files: macos/build/*.dmg
+          generate_release_notes: true
